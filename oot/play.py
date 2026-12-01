@@ -186,6 +186,12 @@ def put_away(store, how, game_running):
         return None
 
 
+def ground_light_asked(body):
+    """Play's option Bake ground light, as a request says it: True only for {"groundLight": true}. Off unless switched on (a design decision,
+    2026-12-01: light baking is experimental and may not look right); a request that says nothing of it, as an older page's, bakes none"""
+    return isinstance(body, dict) and body.get("groundLight") is True
+
+
 def routes(ApiError, game_running, store, launcher=None):
     def play(q, body):
         """{doc} (the browser's current document, unsaved) or ?name (a saved mod): either way it is built into the one
@@ -202,7 +208,7 @@ def routes(ApiError, game_running, store, launcher=None):
             doc = store.load(name)["doc"]   # (a missing mod is said first)
         if game_running(): raise ApiError(409, "game-running", "the game is already running: close it, then press Play")
         anyway = isinstance(body, dict) and body.get("anyway") is True
-        gl = not (isinstance(body, dict) and body.get("groundLight") is False)      # (Play's options: Bake ground light, on unless switched off)
+        gl = ground_light_asked(body)      # (Play's options: Bake ground light, off unless switched on)
         wm = isinstance(body, dict) and body.get("walkMap") is True      # (Play's options: Remake enemy walk map, off unless switched on)
         kw = dict(([("anyway", True)] if anyway else []) + ([("ground_light", False)] if not gl else []) + ([("walk_map", True)] if wm else []))      # (the kwargs only when asked: a store without them still builds)
         b = store.build_doc(doc, **kw)

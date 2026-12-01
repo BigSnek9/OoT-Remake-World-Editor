@@ -26,7 +26,10 @@ import { listGames, chooseGame, toggleRunner } from "./runner.js";
 import * as keymap from "./keymap.js";
 
 const KEY = "maker.playopts";
-const opts = Object.assign({ into: false, skip: false, age: "", slot: "", zones: {}, light: true, walk: false }, local.get(KEY, {}) || {});
+// (bake: Bake ground light, off unless switched on. It was `light`, on unless switched off, until 2026-12-01: light baking is very experimental, so
+// the choice starts again at off for everyone, under a new name; a `light` kept from before is not read)
+export const DEFAULTS = Object.freeze({ into: false, skip: false, age: "", slot: "", zones: {}, bake: false, walk: false });
+const opts = Object.assign({}, DEFAULTS, local.get(KEY, {}) || {});
 const keep = () => local.set(KEY, opts);
 let placesP = null;
 const places = () => (placesP = placesP || api.get("/api/loadzones").then((r) => r.places || [], () => { placesP = null; return []; }));
@@ -77,14 +80,14 @@ export async function titleSkipFor() {
   return { slot: s.key, label: slotName(s) };
 }
 
-// Bake ground light: on unless switched off
-export const groundLightOn = () => opts.light !== false;
+// Bake ground light: off unless switched on (experimental: a design decision, 2026-12-01)
+export const groundLightOn = () => opts.bake === true;
 // Remake enemy walk map: off unless switched on
 export const walkRemakeOn = () => opts.walk === true;
 
 export function paintCog(btn) {
   if (!btn) return;
-  const on = [opts.skip && "Boot into a save", opts.into && "Launch into map", !groundLightOn() && "Ground light not baked", walkRemakeOn() && "Enemy walk map remade"].filter(Boolean);
+  const on = [opts.skip && "Boot into a save", opts.into && "Launch into map", groundLightOn() && "Ground light baked", walkRemakeOn() && "Enemy walk map remade"].filter(Boolean);
   btn.classList.toggle("on", !!on.length);
   btn.title = on.length ? `Play options: ${on.join(", ")}` : "Play options";
 }
@@ -98,13 +101,17 @@ export function openPlayOptions(anchor, { play, vanilla }) {
     b.append(menuHead("Play options"));
     const p = S.set ? placeOf(ps, S.set) : null;
     // the switch: Launch into map (the map's name under it)
-    const toggle = (key, title, sub) => {
+    // (tag: a short word beside the name, "Experimental". The line under the name clips by rule, so the whole of it is the row's hover text)
+    const toggle = (key, title, sub, tag = "") => {
       const sw = el("button", "po-row po-into" + (opts[key] ? " on" : ""));
       sw.type = "button";
       sw.setAttribute("role", "switch");
       sw.setAttribute("aria-checked", String(!!opts[key]));
       const t = el("span", "po-t");
-      t.append(el("b", "", title), el("span", "", sub));
+      const name = el("b", "", title);
+      if (tag) name.append(el("i", "po-tag", tag));
+      t.append(name, el("span", "", sub));
+      sw.title = sub;
       sw.append(t, el("span", "po-sw"));
       sw.onclick = () => { opts[key] = !opts[key]; keep(); paintCog(anchor); fill(b, ps, ss, gs); };
       b.append(sw);
@@ -200,8 +207,10 @@ export function openPlayOptions(anchor, { play, vanilla }) {
       }
       b.append(card);
     }
-    toggle("light", "Bake ground light", opts.light !== false ? "Light and shadows are worked out again where you changed the map" : "Off: faster, and the ground keeps the game's own light");
-    toggle("walk", "Remake enemy walk map", opts.walk ? "Enemies can walk on what you built; takes minutes on a big map" : "Off: faster, but enemies may not walk your rooms");
+    toggle("bake", "Bake ground light", opts.bake ? "Light and shadows are worked out again where you changed the map. May not look right yet"
+      : "Off: the ground keeps the game's own light", "Experimental");
+    toggle("walk", "Remake enemy walk map", opts.walk ? "Enemies can walk on what you built. Takes minutes on a big map, and may not work yet"
+      : "Off: enemies may not walk your rooms", "Experimental");
     b.append(el("div", "sep"));
     b.append(menuItem("Play", play, { right: keymap.wordsOf("play"), title: "Your mod in the game" }));
     b.append(menuItem("Play Vanilla", vanilla, { title: "The game without your mod" }));

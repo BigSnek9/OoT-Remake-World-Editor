@@ -2039,6 +2039,7 @@ button.pd-place { width: 100%; text-align: left; cursor: pointer; }
 .po-row:focus-visible { outline: 0; box-shadow: inset 0 0 0 1px var(--z-accent-line); }
 .po-t { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .po-t b { font-weight: 600; }
+.po-tag { margin-left: 6px; padding: 0 5px; border: 1px solid currentColor; border-radius: 3px; color: var(--z-warn); font-size: 10px; font-style: normal; font-weight: 600; line-height: 14px; vertical-align: 1px; }
 .po-t span { color: var(--z-text-3); font-size: var(--z-fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .po-sw { position: relative; flex: none; width: 30px; height: 17px; border-radius: 9px; background: var(--z-line-2); transition: background .15s; }
 .po-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #c9ced6; transition: transform .15s, background .15s; }

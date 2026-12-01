@@ -160,7 +160,7 @@ export async function play(btn, opts = {}) {
     const skip = await titleSkipFor();
     if (skip && skip.error) { endCard(false, skip.error); return; }
     if (skip) body.titleSkip = { slot: skip.slot };
-    if (!groundLightOn()) body.groundLight = false;      // (Play's options: Bake ground light off, a quicker build)
+    body.groundLight = groundLightOn();      // (Play's options: Bake ground light, said either way: off unless switched on since 2026-12-01)
     if (walkRemakeOn()) body.walkMap = true;      // (Play's options: Remake enemy walk map on, a slower build)
     const pc = body.doc && !opts.noChecks ? await checks(ch) : { blocks: [], notes: [] };
     // (the Load meter's line, first: more full objects near one spot than the game itself ever has. A note, never a stop: edit/loadmeter.js note)

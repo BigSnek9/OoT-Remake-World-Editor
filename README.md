@@ -176,11 +176,11 @@ Play builds your mod and starts the game with it. The cog on the left half of th
 
 - **Boot into.** A save of your choice, or the title screen.
 - **Launch into map.** Starts you in the map you're editing. You pick the save, which entrance Link arrives at, and whether he's Child or Adult. Play sets that save to start there, and keeps a backup of it first.
-- **Bake ground light.** Works out the light and shadows again where you changed the map. Turn it off for a faster build, and the ground keeps the game's own light.
-- **Remake enemy walk map.** Lets enemies walk on what you built. It can take minutes on a big map, so it's off until you turn it on.
+- **Bake ground light.** Off by default, and marked Experimental. Switched on, it works out the light and shadows again where you changed the map. Left off, the ground keeps the game's own light.
+- **Remake enemy walk map.** Also off by default and marked Experimental. Switched on, it lets enemies walk on what you built. It can take minutes on a big map.
 - **Play Vanilla.** Starts the game without your mod.
 
-Bake ground light and Remake enemy walk map are both very experimental. They most likely won't work correctly yet, so if a map looks wrong or enemies act strangely after a build, turn them off first.
+Those two are very experimental and most likely won't work correctly yet, which is why they start switched off. If you try them and a map looks wrong or enemies act strangely, switch them off again.
 
 The controller button next to Play is where you choose the game folder, or add another one if you have more than one recomp.
 
