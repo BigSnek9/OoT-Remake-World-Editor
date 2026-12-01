@@ -8,7 +8,12 @@
 > [!CAUTION]
 > **EXPECT BUGS**
 >
-> This is an early version and I haven't tested every little thing yet. Some features have never been tried in the game at all (there's a list further down), and the parts I have tested can still break in ways I haven't run into. Baking light and enemy walk maps are very experimental and most likely won't work correctly yet. The editor works inside your game's mods folder, and Play and the Save Manager can change your saves. They keep a backup first, but keep your own copy of any save you care about.
+> This is an early version and I haven't tested every little thing yet. Some features have never been tried in the game at all (there's a list further down), and the parts I have tested can still break in ways I haven't run into. Baking light and enemy walk maps are very experimental and most likely won't work correctly yet.
+
+> [!CAUTION]
+> **BACK UP YOUR SAVES**
+>
+> This tool will mess with your saves. Play can change where a save starts, the Save Manager edits them directly, and anything you save in the game while a mod is on stays in that save. The editor keeps a backup each time it writes to one, but don't count on that alone. Copy your recomp's save folder somewhere safe before you start, and use a spare save slot for testing.
 
 This is a very early-stage mod tool for the Ocarina of Time remake. It isn't finished, but it works so far on recomps. I can confirm Hookshot, HeyListen and Longshot, and likely any other recomp too. I haven't tested it on emulators yet.
 
@@ -22,11 +27,12 @@ I'm always wanting to improve it, so if something breaks or feels off, please le
 
 It's Windows only for now. That's all I've run it on.
 
-1. Download this repo and run `Map Editor.bat`. It borrows the Python that comes with your recomp's builder (the Longshot Launcher, or Hookshot's or HeyListen's builder), so there's nothing extra to install. If it can't find one, it asks where your Longshot folder is.
-2. The first time, it asks for your game folder. Paste it in. You can change it later with the button next to Play.
-3. Load a map. There's a quick tour the first time, and each tab has its own. You can replay them from Options > Tours.
-4. Hit Play to build your mod and boot straight into it.
-5. When you're happy, go to Options and hit Export. That gives you a zip to share.
+1. Back up your saves first. Copy your recomp's save folder somewhere safe, because this tool changes saves.
+2. Download this repo and run `Map Editor.bat`. It borrows the Python that comes with your recomp's builder (the Longshot Launcher, or Hookshot's or HeyListen's builder), so there's nothing extra to install. If it can't find one, it asks where your Longshot folder is.
+3. The first time, it asks for your game folder. Paste it in. You can change it later with the button next to Play.
+4. Load a map. There's a quick tour the first time, and each tab has its own. You can replay them from Options > Tours.
+5. Hit Play to build your mod and boot straight into it.
+6. When you're happy, go to Options and hit Export. That gives you a zip to share.
 
 You need your own copy of the game. Nothing from the game comes with this.
 
