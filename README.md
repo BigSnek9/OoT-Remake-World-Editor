@@ -8,7 +8,7 @@
 > [!CAUTION]
 > **EXPECT BUGS**
 >
-> This is an early version and I haven't tested every little thing yet. Anything marked Untested in the editor has never been tried in the game (there's a list further down), and the parts I have tested can still break in ways I haven't run into. The editor works inside your game's mods folder, and Play and the Save Manager can change your saves. They keep a backup first, but keep your own copy of any save you care about.
+> This is an early version and I haven't tested every little thing yet. Some features have never been tried in the game at all (there's a list further down), and the parts I have tested can still break in ways I haven't run into. Baking light and enemy walk maps are very experimental and most likely won't work correctly yet. The editor works inside your game's mods folder, and Play and the Save Manager can change your saves. They keep a backup first, but keep your own copy of any save you care about.
 
 This is a very early-stage mod tool for the Ocarina of Time remake. It isn't finished, but it works so far on recomps. I can confirm Hookshot, HeyListen and Longshot, and likely any other recomp too. I haven't tested it on emulators yet.
 
@@ -72,7 +72,7 @@ Most outdoor places come as two maps, one for Child Link and one for Adult. They
 
 The Load number at the top tells you how much the busiest spot of your map is holding, against the heaviest map in the game (the Fire Temple, at 780). It isn't an exact limit, but the game has frozen in testing at around 890, so if it goes red, thin things out.
 
-## <img src="docs/icons/pieces.svg" width="24" align="absmiddle"> Objects
+## <img src="docs/icons/objects.svg" width="24" align="absmiddle"> Objects
 
 The Objects menu is where you'll find every NPC and object. You can add pretty much everything from here. Everything can be placed anywhere, but don't expect everything to work out of the box. Surprisingly, a lot of bosses actually work just fine when you place them on their own. Others don't yet, and I'm working through what each one needs.
 
@@ -84,13 +84,13 @@ If you see something in the map you like, you can right-click it to Unlock it, t
 
 Full Rooms are whole rooms lifted out of the game, with everything the game puts in them. They place, but a lot of them don't work properly yet.
 
-## <img src="docs/icons/pieces.svg" width="24" align="absmiddle"> Object Studio
+## <img src="docs/icons/studio.svg" width="24" align="absmiddle"> Object Studio
 
 Object Studio is its own little 3D space where you can drag in any objects you like and line them up precisely with magnets, exact rotation and scale. Then you save the result as one object of your own and place it like anything else.
 
 <img src="docs/readme/studio.webp" alt="Object Studio: three stone blocks on the bench, one picked, with its place, turn and size on the right">
 
-## Doors
+## <img src="docs/icons/doors.svg" width="24" align="absmiddle"> Doors
 
 Doors have their bars and locks built in. You don't place those separately, and a door you place has none of them until you ask for them. Click the door and look in Properties:
 
@@ -104,7 +104,7 @@ Rooms you place whole are different. They keep the doors, bars and locks the gam
 
 If you want bars somewhere that isn't a door, Seal Bars (they go when their enemies are beaten) and Switch Gates (they open from a switch) are their own objects.
 
-## Boxes
+## <img src="docs/icons/boxes.svg" width="24" align="absmiddle"> Boxes
 
 Boxes are invisible in the game. You stretch one to the size you need, and each kind does one job. They're in Objects, under Boxes.
 
@@ -114,7 +114,7 @@ Boxes are invisible in the game. You stretch one to the size you need, and each 
 - **Light Zone.** Everything inside takes on one look: a dungeon, a cave, a house, a time of day or the weather.
 - **Invisible Wall and Horse Wall.** One stops Link. The other stops Epona and lets Link through.
 - **Teleport Spot.** Where Link lands, and which way he faces, when a rule teleports him.
-- **Walk Map Box.** Lets enemies walk on the floors you've built inside it.
+- **Walk Map Box.** Lets enemies walk on the floors you've built inside it. Very experimental, like the walk maps themselves.
 - **Song Spot.** Sets off a rule when Link plays its song inside it.
 - **Safe Box and Kill Box.** These are for building outside the map. There's a bit on them further down.
 
@@ -180,6 +180,8 @@ Play builds your mod and starts the game with it. The cog on the left half of th
 - **Remake enemy walk map.** Lets enemies walk on what you built. It can take minutes on a big map, so it's off until you turn it on.
 - **Play Vanilla.** Starts the game without your mod.
 
+Bake ground light and Remake enemy walk map are both very experimental. They most likely won't work correctly yet, so if a map looks wrong or enemies act strangely after a build, turn them off first.
+
 The controller button next to Play is where you choose the game folder, or add another one if you have more than one recomp.
 
 ## <img src="docs/icons/models.svg" width="24" align="absmiddle"> Models
@@ -188,16 +190,17 @@ There's a built-in 3D model viewer for the game's characters. You can light them
 
 <img src="docs/readme/models.webp" alt="Models: Malon in the viewer, with her animations and the light on the right">
 
-## <img src="docs/icons/live-save-edit.svg" width="24" align="absmiddle"> Save Manager
+## <img src="docs/icons/save-manager.svg" width="24" align="absmiddle"> Save Manager
 
 You can edit your saves from here: items, equipment, hearts, magic, rupees, flags, where Link starts and whatnot. It used to be live, but it currently isn't, so consider it a normal save editor for now. If the game is open, save here and then load the save again from the title screen to see your changes. It keeps a backup of the slot every time it saves, and you can restore one if something goes wrong.
 
 ## 🧪 Untested features
 
-Anything marked with a flask and "Untested" in the editor was built from the game's own files, but I haven't tried it in the game yet. It might work first time. It might not. If you try one, I'd love to know how it went.
+These were built from the game's own files, but I haven't tried them in the game yet. The editor doesn't label most of them, so this list is the place to check. They might work first time. They might not. If you try one, I'd love to know how it went.
 
 The main ones right now:
 
+- 🧪 Baking ground light and remaking the enemy walk map (both in Play options), and the Walk Map Box. Very experimental, and most likely won't work correctly yet
 - 🧪 Song Spot: Link plays a song inside a box and it sets something off
 - 🧪 Small Key locks and Boss locks on doors you place
 - 🧪 Load Zones, Light Zones and Kill Boxes
