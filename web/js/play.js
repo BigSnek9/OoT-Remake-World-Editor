@@ -11,6 +11,7 @@ import { playCheck } from "./edit/playcheck.js";
 import { openMenu, closeMenu } from "./ui.js";
 import * as keymap from "./keymap.js";
 import { startFor, titleSkipFor, groundLightOn, walkRemakeOn } from "./playopts.js";
+import { savesNotice } from "./savesnotice.js";
 import { openCard, step as cardStep, endCard } from "./playcard.js";      // (each step as the server does it: a design decision, 2026-11-18)
 
 const REFUSAL = {
@@ -133,6 +134,9 @@ export async function playVanilla(btn) {
 export async function play(btn, opts = {}) {
   if (playing) return;
   if (ask) closeMenu();
+  // (the first Play: the editor changes saves, said once before anything is built or started; Not Now stops here: savesnotice.js)
+  if (!(await savesNotice())) return;
+  if (playing) return;      // (another press went on to play while the notice was up)
   closeBlocked();
   const ch = editorRef.changes;
   const lbl = btn && (btn.querySelector(".lbl") || null);

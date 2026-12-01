@@ -15,7 +15,9 @@ written while the game runs, and nothing at all unless the user presses Save (PO
     GET  /api/save?key=<id>/slot_NN      -> the slot in plain words: link, inventory, dungeons, story groups (see model())
     POST /api/save {key, changes: [{name | hash, value}]} -> writes (backup first); {backup, written, model}
     GET  /api/save/backups?key=          -> [{stamp, savedAt}]
-    POST /api/save/restore {key, stamp}  -> the backup put back (the slot's current files backed up first)"""
+    POST /api/save/restore {key, stamp}  -> the backup put back (the slot's current files backed up first)
+    POST /api/saves/open                 -> {folder}: the game's save folder opened in Explorer, to be copied somewhere safe (the editor's
+                                            Back Up Saves notice, web/js/savesnotice.js); 404 no-saves when the game has never saved"""
 import csv
 import glob
 import math
@@ -216,6 +218,19 @@ def read_copy(path):
 # ------------------------------------------------------------------------------------------------- the slots
 def save_root(game_folder):
     return os.path.join(game_folder, "user", "save")
+
+
+def _show(folder):      # (Explorer at the folder; a test puts its own in)
+    os.startfile(folder)
+
+
+def open_saves(game_folder, show=None):
+    """the game's save folder opened in Explorer, so it can be copied somewhere safe; its path. A game that has never saved has no such
+    folder yet: said so (404 no-saves), and none is made here (the game makes it with its first save)"""
+    root = save_root(game_folder)
+    if not os.path.isdir(root): raise SaveError(404, "no-saves", "This game has no saves yet, so there is nothing to back up.")
+    (show or _show)(root)
+    return root
 
 
 def slot_keys(game_folder):
@@ -820,7 +835,9 @@ def routes(ApiError, game_running):
         r = restore(folder(), body.get("key"), body.get("stamp"), bool(game_running()))
         return 200, r
 
-    return {k: wrap(v) for k, v in {("GET", "/api/saves"): list_, ("GET", "/api/save"): get, ("POST", "/api/save"): post,
+    def post_open(q, body): return 200, {"folder": open_saves(folder())}
+
+    return {k: wrap(v) for k, v in {("GET", "/api/saves"): list_, ("GET", "/api/save"): get, ("POST", "/api/save"): post, ("POST", "/api/saves/open"): post_open,
                                      ("GET", "/api/save/backups"): list_backups, ("POST", "/api/save/restore"): post_restore,
                                      ("GET", "/api/save/picture"): get_picture}.items()}
 

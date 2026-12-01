@@ -2035,6 +2035,15 @@ button.pd-place { width: 100%; text-align: left; cursor: pointer; }
 .menu.playopts { width: 360px; padding: 4px 4px 4px; }
 .menu.playopts .sep { height: 1px; margin: 4px 2px; background: var(--z-line); }
 .po-wait { padding: 10px; color: var(--z-text-3); font-size: var(--z-fs-s); }
+/* the Back Up Saves notice (savesnotice.js): a lead line, three short points, the advice, then the button and where it opened. The folder's
+   path has nothing to break on, so it breaks anywhere and never widens the window */
+.sn-dialog .oe-dialog-body { display: grid; gap: 8px; }
+.sn-dialog p, .sn-dialog ul { margin: 0; }
+.sn-dialog .sn-lead { font-weight: 600; color: var(--z-warn); }      /* (two classes: the window's own rule for its paragraphs would win over one) */
+.sn-dialog .sn-list { padding-left: 18px; display: grid; gap: 3px; color: var(--z-text-2); }
+.sn-open { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 2px; }
+.sn-open .z-btn { flex: none; }
+.sn-where { flex: 1 1 auto; min-width: 0; color: var(--z-text-3); font-size: var(--z-fs-xs); overflow-wrap: anywhere; }
 .po-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border-radius: 5px; text-align: left; color: var(--z-text); }
 .po-row:hover { background: var(--z-raised); }
 .po-row:focus-visible { outline: 0; box-shadow: inset 0 0 0 1px var(--z-accent-line); }
