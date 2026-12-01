@@ -180,7 +180,7 @@ Play builds your mod and starts the game with it. The cog on the left half of th
 - **Remake enemy walk map.** Also off by default and marked Experimental. Switched on, it lets enemies walk on what you built. It can take minutes on a big map.
 - **Play Vanilla.** Starts the game without your mod.
 
-Those two are very experimental and most likely won't work correctly yet, which is why they start switched off. If you try them and a map looks wrong or enemies act strangely, switch them off again.
+Those two are very experimental and most likely won't work correctly yet, which is why they start switched off. If you try them and a map looks wrong or enemies act strangely, switch them off again. Export builds your mod the same way Play does, so whatever those two switches are set to goes into the zip you share as well. The Export window shows which were used.
 
 The controller button next to Play is where you choose the game folder, or add another one if you have more than one recomp.
 

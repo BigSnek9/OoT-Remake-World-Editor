@@ -1,6 +1,6 @@
 // Export and Import (MAKER.md 30; the level menu in topbar.js).
 // oot/share.py makes and reads the files. Routes:
-//   POST /api/share/mod {name}            → Export: `<Mod>.zip`, the mod folder built again from the SAVED project, with
+//   POST /api/share/mod {name, groundLight, walkMap} → Export: `<Mod>.zip`, the mod folder built again from the SAVED project, with
 //                                           zz_SizeTable beside it and the level's .zmaker inside: unzipped into any game's
 //                                           mods folder it plays; Import opens it in the editor
 //   GET  /api/share?name=<project>        → the bare .zmaker (the change list, text and pictures, no game files)
@@ -13,6 +13,7 @@ import { api } from "./api.js";
 import { toast } from "./shell.js";
 import { editorRef } from "./editorref.js";
 import { h, dialog, clear } from "./edit/dom.js";
+import { groundLightOn, walkRemakeOn } from "./playopts.js";
 
 const MAX_BYTES = 12 * 1024 * 1024;   // (base64 of it stays under the server's 16 MB body limit)
 const notYet = (e) => e && ((e.status === 404 && e.code === "no-route") || e.status === 405);
@@ -87,8 +88,17 @@ const XP_ICON = {
   files: '<path d="M2 4.5a1 1 0 0 1 1-1h3.2l1.5 1.6H13a1 1 0 0 1 1 1v6.4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>',
   table: '<rect x="2" y="2.5" width="12" height="11" rx="1"/><path d="M2 6h12M2 9.5h12M6.5 6v7.5"/>',
   cube: '<path d="M8 1.8l5.7 3.2v6.1L8 14.2l-5.7-3.1V5z"/><path d="M2.3 5L8 8.1 13.7 5M8 8.1v6.1"/>',
+  build: '<path d="M4.5 2.8l8 5.2-8 5.2z"/>',      // (Play's arrow: the mod is built as Play builds it)
 };
-const XP_COLOR = { changes: "#9aa8bb", maps: "#7aa2ff", pieces: "#f0943a", people: "#f47c9b", ground: "#b98a5e", files: "#56c3e8", table: "#9aa8bb" };
+const XP_COLOR = { changes: "#9aa8bb", maps: "#7aa2ff", pieces: "#f0943a", people: "#f47c9b", ground: "#b98a5e", files: "#56c3e8", table: "#9aa8bb", build: "#41c088" };
+// EXPORT BUILDS THE MOD AS PLAY WOULD RIGHT NOW (a design decision, 2026-12-01): Play's two experimental options go with the Export window's
+// requests, so what was tested is what is shared. Until then Export always baked the ground's light, whatever Play did.
+export const buildOptions = () => ({ groundLight: groundLightOn(), walkMap: walkRemakeOn() });
+// the Build card's two rows, from what the server says the build it will save holds (not from the switches: an older server builds its own way)
+export const buildRows = (b) => [
+  { label: "Ground light", sub: b && b.groundLight ? "Baked (experimental)" : "The game's own" },
+  { label: "Enemy walk map", sub: b && b.walkMap ? "Remade (experimental)" : "The game's own" },
+];
 const xsvg = (k) => { const s = h("span.xp-ic"); s.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${XP_ICON[k]}</svg>`; return s; };
 function card(kind, title, sub, ...kids) {
   const sec = h("section.xp-sec", h("header.xp-h", xsvg(kind), h("b", title), sub ? h("span.xp-sub", sub) : null, h("span.xp-line")), ...kids);
@@ -103,6 +113,8 @@ function chips(rows, cap = 14, total = rows.length) {
   if (total > shown) out.push(h("div.xp-row.more", `+${total - shown} more`));
   return h("div.xp-rows", out);
 }
+// (two rows that are each a name and its state: two columns across the window, so both read in full; style.css .xp-two)
+const twoWide = (rows) => { rows.classList.add("xp-two"); return rows; };
 function more(label, lines) {
   if (!lines.length) return null;
   return h("details.xp-more", h("summary", label), h("ul", lines.map((l) => h("li", l))));
@@ -249,6 +261,8 @@ export function summary(i) {
       rowList(i.people.map((p) => ({ name: p.name, sub: p.area || "", kind: "people", type: p.type || null, what: p.area ? `Person in ${p.area}` : "Person",
         targets: p.set && p.id ? [{ set: p.set, person: p.id, where: p.area }] : [] })), 14, Math.max(nPeople, i.people.length))) : null,
     (i.ground || []).length ? card("ground", "Ground shaped", plural(i.ground.length, "place"), chips(i.ground.map((g) => ({ name: g })))) : null,
+    card("build", "Build", "as Play builds it", twoWide(chips(buildRows(i.build))),
+      h("p.xp-note", "Bake ground light and Remake enemy walk map are experimental, and Export follows them as they are set in Play options.")),
     card("files", "Files", `${plural(f.count, "file")}, ${MB(f.bytes)}`, kinds,
       h("p.xp-note", `${plural(f.own, "new file")} of its own; ${f.shared.toLocaleString()} replace${f.shared === 1 ? "s" : ""} the game's own. Another mod that changes the same game file can clash: My mods combines them in the editor.`),
       more("Game files it replaces", f.sharedNames)),
@@ -281,7 +295,8 @@ function exportWindow(name) {
   set(false);
   const status = (text, warn) => { clear(body); body.append(h("div.xp-wait" + (warn ? ".warn" : ""), warn ? null : h("span.xp-spin"), h("span", text))); };
 
-  api.post("/api/share/mod/info", { name }).then((r) => {
+  const how = buildOptions();      // (once, as the window opens: what it shows and what it saves are the same build)
+  api.post("/api/share/mod/info", { name, ...how }).then((r) => {
     info = r;
     clear(body);
     body.append(...summary(r).filter(Boolean));
@@ -306,7 +321,7 @@ function exportWindow(name) {
     }
     busy = true; set(false);
     let bytes;
-    try { bytes = await api.postBin("/api/share/mod", { name }); }
+    try { bytes = await api.postBin("/api/share/mod", { name, ...how }); }
     catch (e) {
       busy = false; set(true);
       toast(`Couldn't export your mod: ${e.message}`, "warn", { ms: 12000 });

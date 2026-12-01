@@ -349,6 +349,7 @@ canvas.looking { cursor: grabbing; }
 .xp-h .xp-sub { color: var(--z-text-4); font-size: var(--z-fs-xs); font-variant-numeric: tabular-nums; }
 .xp-line { flex: 1; height: 1px; background: var(--z-line); }
 .xp-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 2px 6px; }
+.xp-rows.xp-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }      /* (the Build card: two rows, each a name and its state, with room to read both) */
 .xp-row { display: flex; align-items: baseline; gap: 6px; min-width: 0; height: 26px; line-height: 26px; padding: 0 8px; border-radius: var(--z-r); color: var(--z-text-2);
   background: rgba(255,255,255,.025); font-size: var(--z-fs-s); }
 .xp-row:hover { background: var(--z-raised); color: var(--z-text); }

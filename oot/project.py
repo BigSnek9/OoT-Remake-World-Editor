@@ -596,12 +596,13 @@ class Store:
         except (build.ChangeError, TypeError, KeyError, ValueError, AttributeError):
             return None
 
-    def build(self, name):
-        """build the saved mod into out\\mods\\<name>\\ (one build at a time; a failed build leaves the last good one)"""
+    def build(self, name, ground_light=True, walk_map=False):
+        """build the saved mod into out\\mods\\<name>\\ (one build at a time; a failed build leaves the last good one).
+        ground_light, walk_map: Play's two experimental options, as Export passes them (oot/share.py: Export builds what Play would)"""
         real, folder = self.folder(name)
         r = self.load(real)
         # (a snapshot: a save arriving during the build goes into the next one)
-        return self._build(r["doc"], real, r["rev"], os.path.join(self.out, real), os.path.join(folder, "builds.json"))
+        return self._build(r["doc"], real, r["rev"], os.path.join(self.out, real), os.path.join(folder, "builds.json"), ground_light=ground_light, walk_map=walk_map)
 
     def build_doc(self, doc, anyway=False, ground_light=True, walk_map=False):
         """build an unsaved document (the browser's current one) into the play-test slot out\\mods\\_playtest\\.
@@ -636,8 +637,8 @@ class Store:
             tmp = os.path.join(self.out, f".{real}.building-{uuid.uuid4().hex[:8]}")
             try:
                 b = build.Builder(self.game)
-                b.ground_light = ground_light      # (only Play can turn it off: a mod built to keep always has its light)
-                b.walk_map = walk_map      # (only Play turns it on, for now: the remake takes minutes in a big area)
+                b.ground_light = ground_light      # (Play's option Bake ground light; Export follows it since 2026-12-01: what was tested is what is shared)
+                b.walk_map = walk_map      # (Play's option Remake enemy walk map, and Export's with it: the remake takes minutes in a big area)
                 rep = b.build(doc, tmp, clean=False)
                 if not rep["ok"]:
                     say("build", "fail", "Found errors")
@@ -660,7 +661,8 @@ class Store:
                 write_atomic(counter, json.dumps({"last": n}).encode())
                 result = {"name": real, "level": str(doc.get("name", "")), "buildNo": n, "rev": rev, "builtAt": now(), "folder": final,      # (level: the document's own name, what its saved flags are named by)
                           "files": rep["files"], "sizeTable": rep["size_table"], "log": rep["log"] + merged,
-                          "newHashes": rep["new_hashes"], "problems": probs}
+                          "newHashes": rep["new_hashes"], "problems": probs,
+                          "groundLight": bool(ground_light), "walkMap": bool(walk_map)}      # (how it was made: Export reuses a build only when it was made the way it is asked for now, oot/share.py _built)
                 if npc_rep is not None: result["characters"] = npc_rep
                 os.makedirs(os.path.join(tmp, "romfs"), exist_ok=True)   # (a document with no changes: an empty mod)
                 with open(os.path.join(tmp, "build.json"), "w", encoding="utf-8") as f: json.dump(result, f, indent=1)
@@ -1074,11 +1076,13 @@ def routes(ApiError, game_running, store=None):
 
     def share_mod(q, body):   # (Export: the mod folder as a .zip, built again from the saved level: oot/share.py)
         from . import share
-        return 200, share.export_mod(store, need(body_obj(body), "name"))
+        b = body_obj(body)
+        return 200, share.export_mod(store, need(b, "name"), **share.build_options(b))
 
     def share_info(q, body):   # (the Export window: what the zip will hold, in plain words)
         from . import share
-        return 200, share.mod_info(store, need(body_obj(body), "name"))
+        b = body_obj(body)
+        return 200, share.mod_info(store, need(b, "name"), **share.build_options(b))
 
     def share_open(q, body):
         from . import share

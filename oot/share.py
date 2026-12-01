@@ -186,17 +186,33 @@ def _size_table(mods, romfs):
     return out.getvalue().splitlines()
 
 
-def _built(store, real):
-    """(the build report of project `real` as saved now, whether it was the last build reused): the last build when it is of that save, as
-    Install takes it; else built again (a level that can't build says "Can't export yet: ...")"""
+def build_options(body):
+    """Play's two experimental options as a request says them, for Export: {"ground_light", "walk_map"}, each True only when the request switches
+    it on ({"groundLight": true}, {"walkMap": true}). EXPORT BUILDS THE MOD AS PLAY WOULD RIGHT NOW (a design decision, 2026-12-01): what was
+    tested is what is shared. Until then Export always baked the ground's light, whatever Play did. A request that says nothing of them, as an
+    older page's, bakes no light and remakes no walk map: both are off unless switched on"""
+    b = body if isinstance(body, dict) else {}
+    return {"ground_light": b.get("groundLight") is True, "walk_map": b.get("walkMap") is True}
+
+
+def made_as(info):
+    """(ground light baked, walk map remade) of a build report. One from before 2026-12-01 says neither: it was made with its light baked and
+    no walk map remade, as every build to keep was"""
+    return bool(info.get("groundLight", True)), bool(info.get("walkMap", False))
+
+
+def _built(store, real, ground_light=False, walk_map=False):
+    """(the build report of project `real` as saved now, whether it was the last build reused): the last build when it is of that save AND was
+    made the way asked for (build_options), as Install takes it; else built again (a level that can't build says "Can't export yet: ...")"""
     rev = store.load(real, check_base=False)["rev"]
     try:
         with open(os.path.join(store.out, real, "build.json"), encoding="utf-8") as f: info = json.load(f)
-        if isinstance(info, dict) and int(info.get("rev") or 0) == rev and os.path.isdir(os.path.join(store.out, real, "romfs")): return info, True
+        if (isinstance(info, dict) and int(info.get("rev") or 0) == rev and made_as(info) == (bool(ground_light), bool(walk_map))
+                and os.path.isdir(os.path.join(store.out, real, "romfs"))): return info, True
     except (OSError, ValueError, TypeError):
         pass
     try:
-        return store.build(real), False
+        return store.build(real, ground_light=bool(ground_light), walk_map=bool(walk_map)), False
     except StoreError as e:
         if e.code == "blocked": e.message = re.sub(r"^Can't play yet", "Can't export yet", e.message)
         raise
@@ -224,14 +240,14 @@ def _file_words(rel):
     return mergemods.file_words(rel)
 
 
-def mod_info(store, name):
+def mod_info(store, name, ground_light=False, walk_map=False):
     """what Export will save, in plain words: {name, folder, file, game, build{no, at, reused}, changes{total, ops[{label, count}], characters},
     areas[{name, changes}], pieces[{name, count}], people[{name, area}], ground[terrain names], files{count, bytes, zipBytes, kinds[{label, count, bytes}], own, shared, sharedNames[]},
     sizeTable{raised, newRows, gameSized, rows[{file, from, to}]}}. Builds the level when its last build is not of the save."""
     from . import mergemods
     from .project import piece_name
     real, _ = store.folder(name)
-    info, reused = _built(store, real)
+    info, reused = _built(store, real, ground_light, walk_map)
     doc = store.load(real, check_base=False)["doc"]
     ch = doc.get("changes", [])
     ops = {}
@@ -310,7 +326,7 @@ def mod_info(store, name):
         pass
     folder = mod_folder(real)
     return {"name": real, "folder": folder, "file": folder + ".zip", "game": GAME_VERSION,
-            "build": {"no": info.get("buildNo"), "at": info.get("builtAt"), "reused": reused},
+            "build": {"no": info.get("buildNo"), "at": info.get("builtAt"), "reused": reused, "groundLight": made_as(info)[0], "walkMap": made_as(info)[1]},
             "changes": {"total": len(ch) + sum(n for _, n in extra), "ops": op_rows, "characters": len(people)},
             "areas": area_rows, "pieces": piece_rows,
             "people": [{"name": str(p.get("name") or "A person"), "area": mergemods.area_words(str(p.get("set") or "").split("/")[-1]) if p.get("set") else "",
@@ -321,12 +337,13 @@ def mod_info(store, name):
             "sizeTable": {"raised": raised, "newRows": new_rows, "gameSized": game_sized, "rows": rows[:40]}}
 
 
-def export_mod(store, name):
-    """the mod-folder `.zip` of project `name` (a Download): built from the saved level now, ready to unzip into a game's mods folder"""
+def export_mod(store, name, ground_light=False, walk_map=False):
+    """the mod-folder `.zip` of project `name` (a Download): built from the saved level now, ready to unzip into a game's mods folder.
+    ground_light, walk_map: Play's two experimental options as they stand (build_options): the mod is built as Play would build it"""
     from . import mergemods
     import tempfile
     real, folder = store.folder(name)
-    info, _ = _built(store, real)
+    info, _ = _built(store, real, ground_light, walk_map)
     src = os.path.join(store.out, real, "romfs")
     mod = mod_folder(real)
     tmp = tempfile.mkdtemp(prefix="zm_export_")
