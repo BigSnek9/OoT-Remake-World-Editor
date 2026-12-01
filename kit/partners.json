@@ -1,0 +1,89 @@
+{
+ "format": "zelmk-partners",
+ "note": "made by `python -m oot.partners` from the game's own placements: do not edit by hand",
+ "partners": {
+  "Enemy_Dinolfos": {
+   "alone": {},
+   "far": 11.93,
+   "link": "Reference",
+   "paired": 12,
+   "partner": "Enemy_Dinolfos",
+   "placements": 12
+  },
+  "Enemy_DungeonBoss_Kotake": {
+   "alone": {},
+   "far": 5.74,
+   "link": "Reference",
+   "paired": 2,
+   "partner": "Enemy_DungeonBoss_Koume",
+   "placements": 2
+  },
+  "Enemy_DungeonBoss_Koume": {
+   "alone": {},
+   "far": 5.74,
+   "link": "Reference",
+   "paired": 2,
+   "partner": "Enemy_DungeonBoss_Kotake",
+   "placements": 2
+  },
+  "Enemy_IronKnuckle_Black": {
+   "alone": {},
+   "far": 7.98,
+   "link": "Reference",
+   "paired": 2,
+   "partner": "Enemy_IronKnuckle_White",
+   "placements": 2
+  },
+  "Enemy_IronKnuckle_White": {
+   "alone": {},
+   "far": 7.98,
+   "link": "Reference",
+   "paired": 2,
+   "partner": "Enemy_IronKnuckle_Black",
+   "placements": 2
+  },
+  "Enemy_Lizalfos": {
+   "alone": {},
+   "far": 5.96,
+   "link": "Reference",
+   "paired": 4,
+   "partner": "Enemy_Lizalfos",
+   "placements": 4
+  },
+  "Enemy_MiddleBoss_Lizalfos": {
+   "alone": {},
+   "far": 20.13,
+   "link": "Reference",
+   "paired": 6,
+   "partner": "Enemy_MiddleBoss_Lizalfos",
+   "placements": 6
+  },
+  "Enemy_Stalfos": {
+   "alone": {},
+   "far": 69.46,
+   "link": "Reference",
+   "paired": 8,
+   "partner": "Enemy_Stalfos",
+   "placements": 9
+  },
+  "Enemy_Stalfos_AlwaysRespawn": {
+   "alone": {},
+   "far": 69.47,
+   "link": "Reference",
+   "paired": 4,
+   "partner": "Enemy_Stalfos_AlwaysRespawn",
+   "placements": 4
+  },
+  "Enemy_Stalfos_Weak": {
+   "alone": {
+    "BattlePresentation_OverriteBattlePresentation": "Enemy_Stalfos_Weak_Single"
+   },
+   "far": 5.98,
+   "link": "Reference",
+   "paired": 6,
+   "partner": "Enemy_Stalfos_Weak",
+   "placements": 7
+  }
+ },
+ "version": 1
+}

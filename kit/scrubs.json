@@ -1,0 +1,326 @@
+{
+ "Enemy_Scrub_Business": {
+  "goods": [
+   {
+    "actor": "Item_Bottle_GreenPotion",
+    "n": 13,
+    "name": "Green Potion"
+   },
+   {
+    "actor": "Shop_Heart_Bundle",
+    "n": 12,
+    "name": "Three Recovery Hearts"
+   },
+   {
+    "actor": "Item_Bottle_RedPotion",
+    "n": 11,
+    "name": "Red Potion"
+   },
+   {
+    "actor": "Obj_Heart_Container",
+    "n": 10,
+    "name": "Heart Container"
+   },
+   {
+    "actor": "Obj_MagicJar_Small",
+    "n": 6,
+    "name": "Magic Jar"
+   },
+   {
+    "actor": "Item_StickBag_Medium",
+    "n": 4,
+    "name": "Bigger Deku-Stick Bag"
+   },
+   {
+    "actor": "Item_ScrubBusinessSeed",
+    "n": 3,
+    "name": "Business Scrub Seed"
+   },
+   {
+    "actor": "Obj_Heart_Piece",
+    "n": 3,
+    "name": "Piece of Heart"
+   },
+   {
+    "actor": "Item_NutBag_Medium",
+    "n": 2,
+    "name": "Bigger Deku-Nut Bag"
+   },
+   {
+    "actor": "Shop_BombBundle_01",
+    "n": 2,
+    "name": "Five Bombs"
+   },
+   {
+    "actor": "Shop_DekuNutBundle_01",
+    "n": 2,
+    "name": "Five Deku Nuts"
+   },
+   {
+    "actor": "Shop_DekuSeedBundle_01",
+    "n": 2,
+    "name": "30 Deku Seeds"
+   },
+   {
+    "actor": "Shop_DekuSeedBundle_02",
+    "n": 2,
+    "name": "10 Deku Seeds"
+   },
+   {
+    "actor": "Weapon_Sword_Biggoron",
+    "n": 2,
+    "name": "Biggoron Sword"
+   },
+   {
+    "actor": "Armor_Adult_HeavyBoot",
+    "n": 1,
+    "name": "Iron Boots"
+   },
+   {
+    "actor": "Armor_Adult_HoverBoot",
+    "n": 1,
+    "name": "Hover Boots"
+   },
+   {
+    "actor": "Item_Arrow_Ice",
+    "n": 1,
+    "name": "Ice Arrow"
+   },
+   {
+    "actor": "Item_Bottle_Bug",
+    "n": 1,
+    "name": "Bug"
+   },
+   {
+    "actor": "Item_DinFire",
+    "n": 1,
+    "name": "Din's Fire"
+   },
+   {
+    "actor": "Item_Longshot",
+    "n": 1,
+    "name": "Longshot"
+   },
+   {
+    "actor": "Item_NayruLove",
+    "n": 1,
+    "name": "Nayru's Love"
+   },
+   {
+    "actor": "Obj_Heart",
+    "n": 1,
+    "name": "Recovery Heart"
+   },
+   {
+    "actor": "Shop_ArrowBundle_01",
+    "n": 1,
+    "name": "10 Arrows"
+   },
+   {
+    "actor": "Shop_ArrowBundle_02",
+    "n": 1,
+    "name": "30 Arrows"
+   },
+   {
+    "actor": "Shop_BombBundle_02",
+    "n": 1,
+    "name": "10 Bombs"
+   },
+   {
+    "actor": "Shop_BombchuBundle_01",
+    "n": 1,
+    "name": "10 Bombchus"
+   },
+   {
+    "actor": "Weapon_Sword_Giant",
+    "n": 1,
+    "name": "Giant's Knife"
+   }
+  ],
+  "leaf": "Enemy_Scrub_Business_Leaf",
+  "leaf_id": "Enemy_Scrub_Business_Leaf_75f4",
+  "module": "Logic/Module/Enemy_Scrub_Business_Set_01/Enemy_Scrub_Business_Set_01_d7f2.logic.module.ain",
+  "placed": 51,
+  "plain": 19,
+  "scrub_id": "Enemy_Scrub_Business_036d",
+  "talks": [
+   {
+    "event": "Enemy_Scrub_Business_Dream_Onetime",
+    "n": 20,
+    "sells": [
+     [
+      "Obj_Heart_Container"
+     ],
+     [
+      "Weapon_Sword_Biggoron"
+     ],
+     [
+      "Shop_DekuNutBundle_01"
+     ],
+     [
+      "Shop_BombBundle_01"
+     ],
+     [
+      "Item_DinFire"
+     ],
+     [
+      "Weapon_Sword_Giant"
+     ],
+     [
+      "Item_Arrow_Ice"
+     ],
+     [
+      "Item_Longshot"
+     ],
+     [
+      "Armor_Adult_HeavyBoot",
+      "Armor_Adult_HoverBoot"
+     ],
+     [
+      "Item_NayruLove"
+     ]
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_Dream",
+    "n": 10,
+    "sells": [
+     [
+      "Item_Bottle_RedPotion",
+      "Item_Bottle_GreenPotion",
+      "Shop_Heart_Bundle"
+     ]
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_DekuStickPouch_01",
+    "n": 4,
+    "sells": [
+     [
+      "Item_StickBag_Medium"
+     ]
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_DekuNutsPouch_01",
+    "n": 2,
+    "sells": [
+     [
+      "Item_NutBag_Medium"
+     ]
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_DekuSeed_01",
+    "n": 2,
+    "sells": [
+     [
+      "Shop_DekuSeedBundle_02",
+      "Shop_DekuSeedBundle_01",
+      "Obj_MagicJar_Small"
+     ]
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_GreenPotion_01",
+    "n": 2,
+    "sells": [
+     [
+      "Item_Bottle_GreenPotion",
+      "Obj_MagicJar_Small",
+      "Item_ScrubBusinessSeed"
+     ]
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_Heart_01",
+    "n": 2,
+    "sells": [
+     [
+      "Obj_Heart_Piece"
+     ]
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_Item",
+    "n": 2,
+    "sells": [
+     []
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_Potion",
+    "n": 2,
+    "sells": [
+     [
+      "Item_Bottle_RedPotion",
+      "Item_Bottle_GreenPotion",
+      "Shop_Heart_Bundle"
+     ],
+     [
+      "Obj_Heart",
+      "Shop_Heart_Bundle",
+      "Obj_MagicJar_Small"
+     ]
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_Arrow_01",
+    "n": 1,
+    "sells": [
+     [
+      "Shop_ArrowBundle_01",
+      "Shop_ArrowBundle_02",
+      "Obj_MagicJar_Small"
+     ]
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_Bomb_01",
+    "n": 1,
+    "sells": [
+     [
+      "Shop_BombBundle_01",
+      "Shop_BombBundle_02",
+      "Shop_BombchuBundle_01"
+     ]
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_DekuNuts_01",
+    "n": 1,
+    "sells": [
+     [
+      "Shop_DekuNutBundle_01",
+      "Item_Bottle_Bug",
+      "Item_ScrubBusinessSeed"
+     ]
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_Heart_02",
+    "n": 1,
+    "sells": [
+     [
+      "Obj_Heart_Piece"
+     ]
+    ]
+   },
+   {
+    "event": "Enemy_Scrub_Business_Item_SellBug",
+    "n": 1,
+    "sells": [
+     []
+    ]
+   }
+  ]
+ },
+ "Enemy_Scrub_Mad": {
+  "leaf": "Enemy_Scrub_Mad_Leaf",
+  "leaf_id": "Enemy_Scrub_Mad_Leaf_58ad",
+  "module": "Logic/Module/Enemy_Scrub_Mad_Set_01/Enemy_Scrub_Mad_Set_01_f284.logic.module.ain",
+  "placed": 24,
+  "plain": 12,
+  "scrub_id": "Enemy_Scrub_Mad_2f75"
+ }
+}

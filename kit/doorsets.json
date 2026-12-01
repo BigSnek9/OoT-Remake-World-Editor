@@ -1,0 +1,1371 @@
+{
+ "default": "Obj_Well_SwitchShutter_A_01",
+ "doors": {
+  "Obj_DodongoCave_SwitchShutter_A_01": {
+   "bars": "Obj_SwitchShutter_A_06",
+   "elements": 7,
+   "from": "DodongoCavern/DodongoCavern",
+   "group": "0x56ede8177f508c65",
+   "module": "DodongoCavern_Level_Room_01_Prefab_8756.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_7fb9": {
+     "at": [
+      0.0,
+      0.0,
+      -0.002
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.0,
+      1.3,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_9be3": {
+     "at": [
+      0.0,
+      0.0,
+      0.348
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_abc3": {
+     "at": [
+      0.0,
+      0.0,
+      -0.352
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterLargeWithLockSet_5539.logic.module",
+   "use": "Obj_InsideGanonCastle_SwitchShutter_A_05",
+   "writes": 1
+  },
+  "Obj_FireTemple_SwitchShutter_A_01": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "elements": 8,
+   "from": "FireTemple/FireTemple",
+   "group": "0xf17ca79c97e8fa9c",
+   "module": "FireTemple_Level_Room_06_Prefab_22c4.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01",
+   "writes": 2
+  },
+  "Obj_FireTemple_SwitchShutter_A_02": {
+   "bars": "Obj_SwitchShutter_A_06",
+   "like": "Obj_InsideGanonCastle_SwitchShutter_A_05",
+   "parts": {
+    "PushAirWall_DoorFront_7fb9": {
+     "at": [
+      0.0,
+      0.0,
+      -0.002
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.0,
+      1.3,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_9be3": {
+     "at": [
+      0.0,
+      -0.018,
+      0.348
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_abc3": {
+     "at": [
+      0.0,
+      0.0,
+      -0.352
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterLargeWithLockSet_5539.logic.module",
+   "use": "Obj_InsideGanonCastle_SwitchShutter_A_05"
+  },
+  "Obj_ForestTemple_SwitchShutter_A_03": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "elements": 4,
+   "from": "ForestTemple/ForestTemple",
+   "group": "0xc8b2ac38ba2714f1",
+   "module": "ForestTemple_Level_Room_08_Prefab_d958.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01",
+   "writes": 1
+  },
+  "Obj_ForestTemple_SwitchShutter_A_04": {
+   "bars": "Obj_SwitchShutter_A_06",
+   "like": "Obj_SpiritTemple_SwitchShutter_A_01",
+   "parts": {
+    "PushAirWall_DoorFront_7fb9": {
+     "at": [
+      0.0,
+      0.0,
+      -0.002
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.0,
+      1.3,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_9be3": {
+     "at": [
+      0.0,
+      0.0,
+      0.348
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_abc3": {
+     "at": [
+      0.0,
+      0.0,
+      -0.352
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterLargeWithLockSet_5539.logic.module",
+   "use": "Obj_InsideGanonCastle_SwitchShutter_A_05"
+  },
+  "Obj_Gerudo_SwitchShutter_A_03": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "like": "Obj_Well_SwitchShutter_A_01",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01"
+  },
+  "Obj_Gerudo_SwitchShutter_A_04": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "elements": 10,
+   "from": "GerudoTrainingGround/GerudoTrainingGround",
+   "group": "0xea216f656af18df3",
+   "module": "GerudoTrainingGround_Level_Room_03_Prefab_5a95.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01",
+   "writes": 1
+  },
+  "Obj_Gerudo_SwitchShutter_A_05": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "like": "Obj_Gerudo_SwitchShutter_A_04",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01"
+  },
+  "Obj_Gerudo_SwitchShutter_A_06": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "like": "Obj_Gerudo_SwitchShutter_A_04",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01"
+  },
+  "Obj_IceCave_SwitchShutter_A_02": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "dynamic": {
+    "ShutterEvent": "Common_Dungeon_OpenShutterWithLockMoveToPlusZ_FocusWhiteWolfos"
+   },
+   "elements": 13,
+   "from": "DreamWorld/WolfosWhiteStage",
+   "group": "0xcbb64cf32b955701",
+   "module": "WolfosWhiteStage_92d3.logic.root.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01",
+   "writes": 0
+  },
+  "Obj_InsideGanonCastle_SwitchShutter_A_01": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "elements": 3,
+   "from": "InsideGanonCastle/InsideGanonCastle",
+   "group": "0x24efd546fa8d66c0",
+   "module": "InsideGanonCastle_Prefab_9ebc.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01",
+   "writes": 0
+  },
+  "Obj_InsideGanonCastle_SwitchShutter_A_02": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "like": "Obj_Gerudo_SwitchShutter_A_04",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01"
+  },
+  "Obj_InsideGanonCastle_SwitchShutter_A_03": {
+   "bars": "Obj_SwitchShutter_A_06",
+   "like": "Obj_InsideGanonCastle_SwitchShutter_A_05",
+   "parts": {
+    "PushAirWall_DoorFront_7fb9": {
+     "at": [
+      0.0,
+      0.0,
+      -0.002
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.0,
+      1.3,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_9be3": {
+     "at": [
+      0.0,
+      -0.018,
+      0.348
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_abc3": {
+     "at": [
+      0.0,
+      0.0,
+      -0.352
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterLargeWithLockSet_5539.logic.module",
+   "use": "Obj_InsideGanonCastle_SwitchShutter_A_05"
+  },
+  "Obj_InsideGanonCastle_SwitchShutter_A_04": {
+   "bars": "Obj_SwitchShutter_A_06",
+   "like": "Obj_SpiritTemple_SwitchShutter_A_01",
+   "parts": {
+    "PushAirWall_DoorFront_7fb9": {
+     "at": [
+      0.0,
+      0.0,
+      -0.002
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.0,
+      1.3,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_9be3": {
+     "at": [
+      0.0,
+      0.0,
+      0.348
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_abc3": {
+     "at": [
+      0.0,
+      0.0,
+      -0.352
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterLargeWithLockSet_5539.logic.module",
+   "use": "Obj_InsideGanonCastle_SwitchShutter_A_05"
+  },
+  "Obj_InsideGanonCastle_SwitchShutter_A_05": {
+   "bars": "Obj_SwitchShutter_A_06",
+   "elements": 2,
+   "from": "InsideGanonCastle/InsideGanonCastle",
+   "group": "0x04887f1a9769a957",
+   "module": "InsideGanonCastle_Level_Room_25_Prefab_25c8.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_7fb9": {
+     "at": [
+      0.0,
+      0.0,
+      -0.002
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.0,
+      1.3,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_9be3": {
+     "at": [
+      0.0,
+      -0.018,
+      0.348
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_abc3": {
+     "at": [
+      0.0,
+      0.0,
+      -0.352
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterLargeWithLockSet_5539.logic.module",
+   "use": "Obj_InsideGanonCastle_SwitchShutter_A_05",
+   "writes": 0
+  },
+  "Obj_InsideJabu_Jabu_SwitchShutter_A_01": {
+   "bars": "Obj_InsideJabu_Jabu_SwitchShutter_A_02",
+   "dynamic": {
+    "NomralEvent": "Common_Dungeon_OpenShutterMoveToPlusZ_JabuJabu",
+    "ShutterEvent": "Common_Dungeon_OpenShutterWithLockMoveToPlusZ_JabuJabu"
+   },
+   "elements": 18,
+   "from": "InsideJabuJabuBelly/InsideJabuJabuBelly",
+   "group": "0x0951b71c06b7fd74",
+   "module": "InsideJabuJabuBelly_Level_Room_05_Prefab_f233.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      -1.85,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.5,
+      1.0,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      -2.0,
+      -0.35
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      -2.0,
+      0.35
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01",
+   "writes": 1
+  },
+  "Obj_ShadowTemple_SwitchShutter_A_01": {
+   "bars": "Obj_SwitchShutter_A_06",
+   "like": "Obj_SpiritTemple_SwitchShutter_A_01",
+   "parts": {
+    "PushAirWall_DoorFront_7fb9": {
+     "at": [
+      0.0,
+      0.0,
+      -0.002
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.0,
+      1.3,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_9be3": {
+     "at": [
+      0.0,
+      0.0,
+      0.348
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_abc3": {
+     "at": [
+      0.0,
+      0.0,
+      -0.352
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterLargeWithLockSet_5539.logic.module",
+   "use": "Obj_InsideGanonCastle_SwitchShutter_A_05"
+  },
+  "Obj_ShadowTemple_SwitchShutter_A_03": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "like": "Obj_ShadowTemple_SwitchShutter_A_04",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01"
+  },
+  "Obj_ShadowTemple_SwitchShutter_A_04": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "dynamic": {
+    "IsDisableSaveAndWarp": true
+   },
+   "elements": 23,
+   "from": "ShadowTemple/ShadowTemple",
+   "group": "0x3f27a912c4fdd278",
+   "module": "ShadowTemple_Level_Room_B2F_B_Prefab_3238.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01",
+   "writes": 2
+  },
+  "Obj_SpiritTemple_SwitchShutter_A_01": {
+   "bars": "Obj_SwitchShutter_A_06",
+   "elements": 7,
+   "from": "SpiritTemple/SpiritTemple",
+   "group": "0x2fbbc2e42e0dfad2",
+   "module": "SpiritTemple_Level_Room_23_Prefab_1701.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_7fb9": {
+     "at": [
+      0.0,
+      0.0,
+      -0.002
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.0,
+      1.3,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_9be3": {
+     "at": [
+      0.0,
+      0.0,
+      0.348
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_abc3": {
+     "at": [
+      0.0,
+      0.0,
+      -0.352
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterLargeWithLockSet_5539.logic.module",
+   "use": "Obj_InsideGanonCastle_SwitchShutter_A_05",
+   "writes": 1
+  },
+  "Obj_SpiritTemple_SwitchShutter_A_03": {
+   "bars": "Obj_SwitchShutter_A_06",
+   "like": "Obj_SpiritTemple_SwitchShutter_A_01",
+   "parts": {
+    "PushAirWall_DoorFront_7fb9": {
+     "at": [
+      0.0,
+      0.0,
+      -0.002
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.0,
+      1.3,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_9be3": {
+     "at": [
+      0.0,
+      0.0,
+      0.348
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_abc3": {
+     "at": [
+      0.0,
+      0.0,
+      -0.352
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterLargeWithLockSet_5539.logic.module",
+   "use": "Obj_InsideGanonCastle_SwitchShutter_A_05"
+  },
+  "Obj_SpiritTemple_SwitchShutter_A_04": {
+   "bars": "Obj_SwitchShutter_A_06",
+   "like": "Obj_SpiritTemple_SwitchShutter_A_01",
+   "parts": {
+    "PushAirWall_DoorFront_7fb9": {
+     "at": [
+      0.0,
+      0.0,
+      -0.002
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.0,
+      1.3,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_9be3": {
+     "at": [
+      0.0,
+      0.0,
+      0.348
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_abc3": {
+     "at": [
+      0.0,
+      0.0,
+      -0.352
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterLargeWithLockSet_5539.logic.module",
+   "use": "Obj_InsideGanonCastle_SwitchShutter_A_05"
+  },
+  "Obj_SpiritTemple_SwitchShutter_A_05": {
+   "bars": "Obj_SwitchShutter_A_06",
+   "elements": 33,
+   "from": "SpiritTemple/SpiritTemple",
+   "group": "0xefa134cdcda2e526",
+   "module": "SpiritTemple_Level_Room_33_Prefab_b8ec.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_7fb9": {
+     "at": [
+      0.0,
+      0.0,
+      -0.002
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.0,
+      1.3,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_9be3": {
+     "at": [
+      0.0,
+      0.0,
+      0.348
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_abc3": {
+     "at": [
+      0.0,
+      0.0,
+      -0.352
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterLargeWithLockSet_5539.logic.module",
+   "use": "Obj_InsideGanonCastle_SwitchShutter_A_05",
+   "writes": 7
+  },
+  "Obj_SwitchShutter_A_01": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "elements": 3,
+   "from": "InsideTheDekuTree/InsideTheDekuTree",
+   "group": "0x48ec1be003dde2bc",
+   "module": "InsideTheDekuTree_Level_Room_F_Prefab_3bbc.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01",
+   "writes": 0
+  },
+  "Obj_UnderTheGrave_SwitchShutter_A_01": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "like": "Obj_Gerudo_SwitchShutter_A_04",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01"
+  },
+  "Obj_WaterTemple_SwitchShutter_A_01": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "elements": 18,
+   "from": "WaterTemple/WaterTemple",
+   "group": "0x9606fbc95f5af9fb",
+   "module": "WaterTemple_Level_Room_12_Prefab_8e9c.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01",
+   "writes": 3
+  },
+  "Obj_WaterTemple_SwitchShutter_A_04": {
+   "bars": "Obj_SwitchShutter_A_06",
+   "like": "Obj_SpiritTemple_SwitchShutter_A_01",
+   "parts": {
+    "PushAirWall_DoorFront_7fb9": {
+     "at": [
+      0.0,
+      0.0,
+      -0.002
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "scale": [
+      2.0,
+      1.3,
+      1.0
+     ]
+    },
+    "ShutterLocator_Lattice_9be3": {
+     "at": [
+      0.0,
+      0.0,
+      0.348
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_abc3": {
+     "at": [
+      0.0,
+      0.0,
+      -0.352
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterLargeWithLockSet_5539.logic.module",
+   "use": "Obj_InsideGanonCastle_SwitchShutter_A_05"
+  },
+  "Obj_Well_SwitchShutter_A_01": {
+   "bars": "Obj_SwitchShutter_A_02",
+   "elements": 1,
+   "from": "BottomOfTheWell/BottomOfTheWell",
+   "group": "0x0785d4b81268f6b7",
+   "module": "BottomOfTheWell_Level_Room_02_Prefab_7ec0.logic.module.ainb",
+   "parts": {
+    "PushAirWall_DoorFront_6427": {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "ShutterLocator_Lattice_4b8b": {
+     "at": [
+      0.0,
+      0.0,
+      -0.44
+     ],
+     "rot": [
+      -3.142,
+      0.0,
+      -3.142
+     ]
+    },
+    "ShutterLocator_Lattice_ff7d": {
+     "at": [
+      0.0,
+      0.0,
+      0.44
+     ],
+     "rot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "set": "DungeonSwitchShutterWithLockSet_3b94.logic.module",
+   "use": "Obj_Well_SwitchShutter_A_01",
+   "writes": 0
+  }
+ },
+ "format": "zelmk-doorsets",
+ "note": "made by oot.doorset.write from the game's own rooms: do not edit by hand",
+ "version": 1
+}

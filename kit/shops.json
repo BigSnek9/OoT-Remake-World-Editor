@@ -1,0 +1,1262 @@
+{
+ "goods": [
+  {
+   "actor": "Shop_ArrowBundle_01",
+   "board": "Shop_Board_Bundle_10",
+   "name": "10 Arrows",
+   "placed": 6,
+   "price": 20,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_BombchuBundle_01",
+   "board": "Shop_Board_Bundle_10",
+   "name": "10 Bombchus",
+   "placed": 1,
+   "price": 140,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_BombBundle_02",
+   "board": "Shop_Board_Bundle_10",
+   "name": "10 Bombs",
+   "placed": 2,
+   "price": 45,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_DekuNutBundle_02",
+   "board": "Shop_Board_Bundle_10",
+   "name": "10 Deku Nuts",
+   "placed": 3,
+   "price": 30,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_DekuSeedBundle_02",
+   "board": "Shop_Board_Bundle_10",
+   "name": "10 Deku Seeds",
+   "placed": 6,
+   "price": 15,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_BombchuBundle_07",
+   "board": "Shop_Board_Bundle_15",
+   "name": "15 Bombchus",
+   "placed": 1,
+   "price": 210,
+   "sells": 0
+  },
+  {
+   "actor": "Shop_BombchuBundle_02",
+   "board": "Shop_Board_Bundle_20",
+   "name": "20 Bombchus",
+   "placed": 1,
+   "price": 240,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_BombBundle_03",
+   "board": "Shop_Board_Bundle_20",
+   "name": "20 Bombs",
+   "placed": 2,
+   "price": 80,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_ArrowBundle_02",
+   "board": "Shop_Board_Bundle_30",
+   "name": "30 Arrows",
+   "placed": 3,
+   "price": 50,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_BombchuBundle_08",
+   "board": "Shop_Board_Bundle_30",
+   "name": "30 Bombchus",
+   "placed": 1,
+   "price": 300,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_BombBundle_04",
+   "board": "Shop_Board_Bundle_30",
+   "name": "30 Bombs",
+   "placed": 2,
+   "price": 110,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_DekuSeedBundle_01",
+   "board": "Shop_Board_Bundle_30",
+   "name": "30 Deku Seeds",
+   "placed": 3,
+   "price": 30,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_ArrowBundle_03",
+   "board": "Shop_Board_Bundle_50",
+   "name": "50 Arrows",
+   "placed": 3,
+   "price": 70,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_Bottle_BlueFire",
+   "board": null,
+   "name": "Blue Fire",
+   "placed": 3,
+   "price": 200,
+   "sells": 40
+  },
+  {
+   "actor": "Shop_Bottle_Bug",
+   "board": null,
+   "name": "Bug",
+   "placed": 8,
+   "price": 30,
+   "sells": 20
+  },
+  {
+   "actor": "Shop_Mask_Bunny",
+   "board": null,
+   "name": "Bunny Hood",
+   "placed": 1,
+   "price": 0,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_Weapon_Shield_Deku",
+   "board": null,
+   "name": "Deku Shield",
+   "placed": 3,
+   "price": 40,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_DekuStick",
+   "board": null,
+   "name": "Deku Stick",
+   "placed": 6,
+   "price": 10,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_BombchuBundle_06",
+   "board": "Shop_Board_Bundle_08",
+   "name": "Eight Bombchus",
+   "placed": 1,
+   "price": 120,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_Bottle_Fairy",
+   "board": null,
+   "name": "Fairy",
+   "placed": 3,
+   "price": 50,
+   "sells": 0
+  },
+  {
+   "actor": "Shop_Bottle_Fish",
+   "board": null,
+   "name": "Fish",
+   "placed": 6,
+   "price": 50,
+   "sells": 30
+  },
+  {
+   "actor": "Shop_BombchuBundle_05",
+   "board": "Shop_Board_Bundle_05",
+   "name": "Five Bombchus",
+   "placed": 1,
+   "price": 75,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_BombBundle_01",
+   "board": "Shop_Board_Bundle_05",
+   "name": "Five Bombs",
+   "placed": 5,
+   "price": 35,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_DekuNutBundle_01",
+   "board": "Shop_Board_Bundle_05",
+   "name": "Five Deku Nuts",
+   "placed": 6,
+   "price": 20,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_DekuStickBundle_Medium",
+   "board": "Shop_Board_Bundle_05",
+   "name": "Five Deku Sticks",
+   "placed": 3,
+   "price": 40,
+   "sells": 20
+  },
+  {
+   "actor": "Shop_Mask_Gerudo",
+   "board": null,
+   "name": "Gerudo Mask",
+   "placed": 1,
+   "price": 0,
+   "sells": 0
+  },
+  {
+   "actor": "Shop_Mask_Goron",
+   "board": null,
+   "name": "Goron Mask",
+   "placed": 1,
+   "price": 0,
+   "sells": 0
+  },
+  {
+   "actor": "Shop_Armor_Goron",
+   "board": null,
+   "name": "Goron Tunic",
+   "placed": 2,
+   "price": 600,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_Bottle_GreenPotion",
+   "board": null,
+   "name": "Green Potion",
+   "placed": 6,
+   "price": 30,
+   "sells": 0
+  },
+  {
+   "actor": "Shop_Bottle_HalfMilk",
+   "board": null,
+   "name": "Half-Full Lon Lon Milk",
+   "placed": 3,
+   "price": 20,
+   "sells": 0
+  },
+  {
+   "actor": "Shop_Weapon_Shield_Hylian",
+   "board": null,
+   "name": "Hylian Shield",
+   "placed": 3,
+   "price": 80,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_Mask_Keaton",
+   "board": null,
+   "name": "Keaton Mask",
+   "placed": 1,
+   "price": 0,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_MagicJar_Small",
+   "board": null,
+   "name": "Magic Jar",
+   "placed": 3,
+   "price": 10,
+   "sells": 0
+  },
+  {
+   "actor": "Shop_Mask_Truth",
+   "board": null,
+   "name": "Mask of Truth",
+   "placed": 1,
+   "price": 0,
+   "sells": 0
+  },
+  {
+   "actor": "Shop_BombchuBundle_03",
+   "board": null,
+   "name": "One Bombchu",
+   "placed": 1,
+   "price": 15,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_Bottle_Poe",
+   "board": null,
+   "name": "Poe",
+   "placed": 3,
+   "price": 200,
+   "sells": 15
+  },
+  {
+   "actor": "Shop_Heart",
+   "board": null,
+   "name": "Recovery Heart",
+   "placed": 8,
+   "price": 5,
+   "sells": 0
+  },
+  {
+   "actor": "Shop_Bottle_RedPotion",
+   "board": null,
+   "name": "Red Potion",
+   "placed": 8,
+   "price": 30,
+   "sells": 0
+  },
+  {
+   "actor": "Shop_Mask_Skull",
+   "board": null,
+   "name": "Skull Mask",
+   "placed": 1,
+   "price": 0,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_Mask_Spooky",
+   "board": null,
+   "name": "Spooky Mask",
+   "placed": 1,
+   "price": 0,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_BombchuBundle_04",
+   "board": "Shop_Board_Bundle_03",
+   "name": "Three Bombchus",
+   "placed": 1,
+   "price": 45,
+   "sells": 1
+  },
+  {
+   "actor": "Shop_Mask_Zora",
+   "board": null,
+   "name": "Zora Mask",
+   "placed": 1,
+   "price": 0,
+   "sells": 0
+  },
+  {
+   "actor": "Shop_Armor_Zora",
+   "board": null,
+   "name": "Zora Tunic",
+   "placed": 3,
+   "price": 600,
+   "sells": 1
+  }
+ ],
+ "shops": [
+  {
+   "age": "Adult",
+   "area": "GoronCity",
+   "hash": "0x9ab613b28ecc58dc",
+   "items": [
+    {
+     "actor": "Shop_Heart",
+     "hash": "0xf097ad704408b2e5",
+     "index": 0
+    },
+    {
+     "actor": "Shop_Bottle_RedPotion",
+     "hash": "0x1b77bab11f4590d3",
+     "index": 1
+    },
+    {
+     "actor": "Shop_Bottle_Bug",
+     "hash": "0xab6f4cfb38f07e0c",
+     "index": 2
+    },
+    {
+     "actor": "Shop_Armor_Goron",
+     "hash": "0xd135b7558ab1b9bf",
+     "index": 3
+    },
+    {
+     "actor": "Shop_BombBundle_01",
+     "hash": "0x1c18a02bf770417e",
+     "index": 4
+    },
+    {
+     "actor": "Shop_BombBundle_02",
+     "hash": "0x383b7f4ceac85375",
+     "index": 5
+    },
+    {
+     "actor": "Shop_BombBundle_03",
+     "hash": "0x6bc8431a849dabe1",
+     "index": 6
+    },
+    {
+     "actor": "Shop_BombBundle_04",
+     "hash": "0x42bd133c9e021edb",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Goron_011_Shop_Adult",
+   "name": "Goron 011 Shop Adult",
+   "p": [
+    -19.1,
+    97.94,
+    -20.25
+   ],
+   "set": "GoronCity_Adult",
+   "shop": "Goron Shop Owner",
+   "version": ""
+  },
+  {
+   "age": "Child",
+   "area": "GoronCity",
+   "hash": "0x4bb564a58cfd12f4",
+   "items": [
+    {
+     "actor": "Shop_Heart",
+     "hash": "0x30bdb4de7b3a8ded",
+     "index": 0
+    },
+    {
+     "actor": "Shop_Bottle_RedPotion",
+     "hash": "0xebda151210199ace",
+     "index": 1
+    },
+    {
+     "actor": "Shop_Bottle_Bug",
+     "hash": "0x4bda3eab614ef916",
+     "index": 2
+    },
+    {
+     "actor": "Shop_Armor_Goron",
+     "hash": "0x7e08c3aa83c2c088",
+     "index": 3
+    },
+    {
+     "actor": "Shop_BombBundle_01",
+     "hash": "0x850d189b38e6f873",
+     "index": 4
+    },
+    {
+     "actor": "Shop_BombBundle_02",
+     "hash": "0x986542d5229ac379",
+     "index": 5
+    },
+    {
+     "actor": "Shop_BombBundle_03",
+     "hash": "0xcacb146b9ce9bbe5",
+     "index": 6
+    },
+    {
+     "actor": "Shop_BombBundle_04",
+     "hash": "0x2342d792953018af",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Goron_011_Shop_Child",
+   "name": "Shop Owner",
+   "p": [
+    -19.1,
+    97.94,
+    -20.25
+   ],
+   "set": "GoronCity_Child",
+   "shop": "Goron Shop Owner",
+   "version": ""
+  },
+  {
+   "age": "Adult",
+   "area": "KakarikoVillage",
+   "hash": "0x5ae420ab43b008cc",
+   "items": [
+    {
+     "actor": "Shop_Heart",
+     "hash": "0x65e13e80dda3d87a",
+     "index": 0
+    },
+    {
+     "actor": "Shop_MagicJar_Small",
+     "hash": "0x7f9ef49acd91625c",
+     "index": 1
+    },
+    {
+     "actor": "Shop_DekuSeedBundle_02",
+     "hash": "0xa95a913d67d8265e",
+     "index": 2
+    },
+    {
+     "actor": "Shop_ArrowBundle_01",
+     "hash": "0xb1f05c91d79eedb2",
+     "index": 3
+    },
+    {
+     "actor": "Shop_BombBundle_01",
+     "hash": "0xf3081066b2ea5a37",
+     "index": 4
+    },
+    {
+     "actor": "Shop_DekuNutBundle_01",
+     "hash": "0xeb8f7878af0dfb96",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Weapon_Shield_Hylian",
+     "hash": "0x595925738d0b641a",
+     "index": 6
+    },
+    {
+     "actor": "Shop_DekuStick",
+     "hash": "0xed82d8342ae4b8e0",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Hylia_018_Shop_Adult",
+   "name": "Hylia 018 Shop Adult",
+   "p": [
+    -74.04,
+    104.18,
+    5.0
+   ],
+   "set": "KakarikoVillage_Adult",
+   "shop": "Bazaar Owner",
+   "version": ""
+  },
+  {
+   "age": "Adult",
+   "area": "KakarikoVillage",
+   "hash": "0x778968f75cbef85b",
+   "items": [
+    {
+     "actor": "Shop_Bottle_RedPotion",
+     "hash": "0x2197dab3f177cce5",
+     "index": 0
+    },
+    {
+     "actor": "Shop_Bottle_GreenPotion",
+     "hash": "0x74b612ec6a8e1fd7",
+     "index": 1
+    },
+    {
+     "actor": "Shop_Bottle_HalfMilk",
+     "hash": "0x1e333d318e8674d2",
+     "index": 2
+    },
+    {
+     "actor": "Shop_Bottle_Fairy",
+     "hash": "0x22c44acdd90d05fc",
+     "index": 3
+    },
+    {
+     "actor": "Shop_Bottle_BlueFire",
+     "hash": "0xd6849400a91d10ba",
+     "index": 4
+    },
+    {
+     "actor": "Shop_Bottle_Poe",
+     "hash": "0x91b3f0bce8221123",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Bottle_Bug",
+     "hash": "0x37a87806bfca4bae",
+     "index": 6
+    },
+    {
+     "actor": "Shop_Bottle_Fish",
+     "hash": "0xca5a471fc06d1237",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Hylia_020_Shop_Adult",
+   "name": "Hylia 020 Shop Adult",
+   "p": [
+    -34.74,
+    107.39,
+    9.39
+   ],
+   "set": "KakarikoVillage_Adult",
+   "shop": "Potion Shopkeeper",
+   "version": ""
+  },
+  {
+   "age": "Adult",
+   "area": "KakarikoVillage",
+   "hash": "0x8f7204500c67f74f",
+   "items": [
+    {
+     "actor": "Shop_Heart",
+     "hash": "0x957a0a169612dc39",
+     "index": 0
+    },
+    {
+     "actor": "Shop_MagicJar_Small",
+     "hash": "0x648408010844625b",
+     "index": 1
+    },
+    {
+     "actor": "Shop_DekuSeedBundle_02",
+     "hash": "0x59d496ed68e556dd",
+     "index": 2
+    },
+    {
+     "actor": "Shop_ArrowBundle_01",
+     "hash": "0x817a1018f027e8f1",
+     "index": 3
+    },
+    {
+     "actor": "Shop_BombBundle_01",
+     "hash": "0xef6d5c89b3dd5a76",
+     "index": 4
+    },
+    {
+     "actor": "Shop_DekuNutBundle_01",
+     "hash": "0xe7ab9400a7b6f309",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Weapon_Shield_Hylian",
+     "hash": "0x999501a6c06a189c",
+     "index": 6
+    },
+    {
+     "actor": "Shop_DekuStick",
+     "hash": "0xd4a9ace7212b25a7",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Hylia_018_Shop_Adult",
+   "name": "Hylia 018 Shop Adult",
+   "p": [
+    -74.04,
+    104.18,
+    5.0
+   ],
+   "set": "KakarikoVillage_Adult_Alternative",
+   "shop": "Bazaar Owner",
+   "version": ""
+  },
+  {
+   "age": "Adult",
+   "area": "KakarikoVillage",
+   "hash": "0x7b8efdab9374c558",
+   "items": [
+    {
+     "actor": "Shop_Bottle_RedPotion",
+     "hash": "0x0e5b2e1efb2ec0a6",
+     "index": 0
+    },
+    {
+     "actor": "Shop_Bottle_GreenPotion",
+     "hash": "0x7bb82e446b379c51",
+     "index": 1
+    },
+    {
+     "actor": "Shop_Bottle_HalfMilk",
+     "hash": "0xca3fc17857ff7857",
+     "index": 2
+    },
+    {
+     "actor": "Shop_Bottle_Fairy",
+     "hash": "0xb5aade748ec18a32",
+     "index": 3
+    },
+    {
+     "actor": "Shop_Bottle_BlueFire",
+     "hash": "0x82ba70b937658c79",
+     "index": 4
+    },
+    {
+     "actor": "Shop_Bottle_Poe",
+     "hash": "0xa1877414e6eb9569",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Bottle_Bug",
+     "hash": "0x2a82ccb3480253e3",
+     "index": 6
+    },
+    {
+     "actor": "Shop_Bottle_Fish",
+     "hash": "0xa6dce3aabda98a72",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Hylia_020_Shop_Adult",
+   "name": "Hylia 020 Shop Adult",
+   "p": [
+    -34.74,
+    107.39,
+    9.39
+   ],
+   "set": "KakarikoVillage_Adult_Alternative",
+   "shop": "Potion Shopkeeper",
+   "version": ""
+  },
+  {
+   "age": "Adult",
+   "area": "KokiriForest",
+   "hash": "0xa1a0b8fad514fb71",
+   "items": [
+    {
+     "actor": "Shop_Heart",
+     "hash": "0x8fbdf835f56c9a84",
+     "index": 0
+    },
+    {
+     "actor": "Shop_DekuSeedBundle_02",
+     "hash": "0x933a01da3e61ca86",
+     "index": 1
+    },
+    {
+     "actor": "Shop_DekuNutBundle_01",
+     "hash": "0x752997f6d52a13ec",
+     "index": 2
+    },
+    {
+     "actor": "Shop_DekuNutBundle_02",
+     "hash": "0x483e06babcf2b727",
+     "index": 3
+    },
+    {
+     "actor": "Shop_DekuSeedBundle_01",
+     "hash": "0xbac0f1447c3305df",
+     "index": 4
+    },
+    {
+     "actor": "Shop_DekuStickBundle_Medium",
+     "hash": "0x3c7ed5a786edb9de",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Weapon_Shield_Deku",
+     "hash": "0x5c2fa06ce1eb105e",
+     "index": 6
+    },
+    {
+     "actor": "Shop_DekuStick",
+     "hash": "0xd50edd9a1fad91e2",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Kokiri_001_Shop_Adult",
+   "name": "Kokiri 001 Shop Adult",
+   "p": [
+    -2.1,
+    110.2,
+    -25.25
+   ],
+   "set": "KokiriForest_Adult",
+   "shop": "Kokiri Shop Owner",
+   "version": ""
+  },
+  {
+   "age": "Child",
+   "area": "KokiriForest",
+   "hash": "0xc98ec0b8d7265aba",
+   "items": [
+    {
+     "actor": "Shop_Heart",
+     "hash": "0xa0e9f18dbd41d117",
+     "index": 0
+    },
+    {
+     "actor": "Shop_DekuSeedBundle_02",
+     "hash": "0xaa57fb757906b51b",
+     "index": 1
+    },
+    {
+     "actor": "Shop_DekuNutBundle_01",
+     "hash": "0x10d28a0cdf41643b",
+     "index": 2
+    },
+    {
+     "actor": "Shop_DekuNutBundle_02",
+     "hash": "0xac51191bf2b7ca44",
+     "index": 3
+    },
+    {
+     "actor": "Shop_DekuSeedBundle_01",
+     "hash": "0x42adffd335eec74c",
+     "index": 4
+    },
+    {
+     "actor": "Shop_DekuStickBundle_Medium",
+     "hash": "0x1842d3c8f8d2b04d",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Weapon_Shield_Deku",
+     "hash": "0x7143a8d9c83e2bcb",
+     "index": 6
+    },
+    {
+     "actor": "Shop_DekuStick",
+     "hash": "0xb713da6515005f16",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Kokiri_001_Shop_Child",
+   "name": "Shop Owner",
+   "p": [
+    -2.1,
+    110.2,
+    -25.25
+   ],
+   "set": "KokiriForest_Child",
+   "shop": "Kokiri Shop Owner",
+   "version": ""
+  },
+  {
+   "age": "Child",
+   "area": "KokiriForest",
+   "hash": "0x4f5a75976a12a94d",
+   "items": [
+    {
+     "actor": "Shop_Heart",
+     "hash": "0x1281774884c18eec",
+     "index": 0
+    },
+    {
+     "actor": "Shop_DekuSeedBundle_02",
+     "hash": "0x0a150b0f655d802b",
+     "index": 1
+    },
+    {
+     "actor": "Shop_DekuNutBundle_01",
+     "hash": "0xd6acfab59f4d5525",
+     "index": 2
+    },
+    {
+     "actor": "Shop_DekuNutBundle_02",
+     "hash": "0xb4289b1d11466c17",
+     "index": 3
+    },
+    {
+     "actor": "Shop_DekuSeedBundle_01",
+     "hash": "0x73fa160355bf006e",
+     "index": 4
+    },
+    {
+     "actor": "Shop_DekuStickBundle_Medium",
+     "hash": "0xd4be8e38d4eca881",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Weapon_Shield_Deku",
+     "hash": "0x568ddc612aa1aaf3",
+     "index": 6
+    },
+    {
+     "actor": "Shop_DekuStick",
+     "hash": "0xd15eda94c65283a7",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Kokiri_001_Shop_Child_ShortStock",
+   "name": "Kokiri 001 Shop Child ShortStock",
+   "p": [
+    -2.86,
+    110.2,
+    -25.25
+   ],
+   "set": "KokiriForest_Child",
+   "shop": "Kokiri Shop Owner",
+   "version": "short stock"
+  },
+  {
+   "age": "Child",
+   "area": "Market",
+   "hash": "0x95689c169a7219e4",
+   "items": [
+    {
+     "actor": "Shop_Heart",
+     "hash": "0x5045ad77938b49ab",
+     "index": 0
+    },
+    {
+     "actor": "Shop_MagicJar_Small",
+     "hash": "0x46cc8dc85c593759",
+     "index": 1
+    },
+    {
+     "actor": "Shop_DekuSeedBundle_02",
+     "hash": "0xb4ed26be1dd279c7",
+     "index": 2
+    },
+    {
+     "actor": "Shop_ArrowBundle_01",
+     "hash": "0x22498ec25c96bef0",
+     "index": 3
+    },
+    {
+     "actor": "Shop_BombBundle_01",
+     "hash": "0xc49379f0b7c1cb6f",
+     "index": 4
+    },
+    {
+     "actor": "Shop_DekuNutBundle_01",
+     "hash": "0xfbfbe2feb825a91f",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Weapon_Shield_Hylian",
+     "hash": "0x6c4d94e4246255a5",
+     "index": 6
+    },
+    {
+     "actor": "Shop_DekuStick",
+     "hash": "0xfaf80fa73d534b42",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Hylia_018_Shop_Child",
+   "name": "Bazaar Owner",
+   "p": [
+    22.48,
+    100.44,
+    16.14
+   ],
+   "set": "Market_Child",
+   "shop": "Bazaar Owner",
+   "version": ""
+  },
+  {
+   "age": "Child",
+   "area": "Market",
+   "hash": "0xf819584a41472573",
+   "items": [
+    {
+     "actor": "Shop_Bottle_RedPotion",
+     "hash": "0xe2ccdcb27b1e2268",
+     "index": 0
+    },
+    {
+     "actor": "Shop_Bottle_GreenPotion",
+     "hash": "0x4dee1ce7fcc7bd4c",
+     "index": 1
+    },
+    {
+     "actor": "Shop_Bottle_HalfMilk",
+     "hash": "0xe64b3bd010ced650",
+     "index": 2
+    },
+    {
+     "actor": "Shop_Bottle_Fairy",
+     "hash": "0x9ffd6cd567f1a879",
+     "index": 3
+    },
+    {
+     "actor": "Shop_Bottle_BlueFire",
+     "hash": "0x536dd60130b2aecd",
+     "index": 4
+    },
+    {
+     "actor": "Shop_Bottle_Poe",
+     "hash": "0x137af2947ebbf323",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Bottle_Bug",
+     "hash": "0x7aff7a0e2912b5a8",
+     "index": 6
+    },
+    {
+     "actor": "Shop_Bottle_Fish",
+     "hash": "0x5e50590626f9b42f",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Hylia_020_Shop_Child",
+   "name": "Potion Shopkeeper",
+   "p": [
+    23.64,
+    100.08,
+    6.04
+   ],
+   "set": "Market_Child",
+   "shop": "Potion Shopkeeper",
+   "version": ""
+  },
+  {
+   "age": "Child",
+   "area": "Market",
+   "hash": "0xb8492e9fa5326425",
+   "items": [
+    {
+     "actor": "Shop_BombchuBundle_03",
+     "hash": "0xc0f68439087338cd",
+     "index": 0
+    },
+    {
+     "actor": "Shop_BombchuBundle_04",
+     "hash": "0xb7c87cd565b8590b",
+     "index": 1
+    },
+    {
+     "actor": "Shop_BombchuBundle_05",
+     "hash": "0xadf79fc65908825c",
+     "index": 2
+    },
+    {
+     "actor": "Shop_BombchuBundle_06",
+     "hash": "0xf3ac26541a677b76",
+     "index": 3
+    },
+    {
+     "actor": "Shop_BombchuBundle_01",
+     "hash": "0x8b61098661de27ab",
+     "index": 4
+    },
+    {
+     "actor": "Shop_BombchuBundle_07",
+     "hash": "0x6ec40c741944bdae",
+     "index": 5
+    },
+    {
+     "actor": "Shop_BombchuBundle_02",
+     "hash": "0xd50c53443ebc3e45",
+     "index": 6
+    },
+    {
+     "actor": "Shop_BombchuBundle_08",
+     "hash": "0xac73641421a2ea26",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Hylia_021_Shop_Child",
+   "name": "Bombchu Shopkeeper",
+   "p": [
+    -24.09,
+    100.44,
+    35.42
+   ],
+   "set": "Market_Child",
+   "shop": "Bombchu Shopkeeper",
+   "version": ""
+  },
+  {
+   "age": "Child",
+   "area": "Market",
+   "hash": "0x6f046e0bcd58f126",
+   "items": [
+    {
+     "actor": "Shop_Mask_Spooky",
+     "hash": "0x2facadc912ccb7ce",
+     "index": 0
+    },
+    {
+     "actor": "Shop_Mask_Keaton",
+     "hash": "0x93fb983f91fcf767",
+     "index": 1
+    },
+    {
+     "actor": "Shop_Mask_Bunny",
+     "hash": "0x9645fde94cfea6ec",
+     "index": 2
+    },
+    {
+     "actor": "Shop_Mask_Skull",
+     "hash": "0x346d5fc7ef1dc9f1",
+     "index": 3
+    },
+    {
+     "actor": "Shop_Mask_Zora",
+     "hash": "0xc21f9893ead44001",
+     "index": 4
+    },
+    {
+     "actor": "Shop_Mask_Goron",
+     "hash": "0x32be1b776ce8d4dc",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Mask_Gerudo",
+     "hash": "0xbbfecef434ad4ace",
+     "index": 6
+    },
+    {
+     "actor": "Shop_Mask_Truth",
+     "hash": "0xab9e190be33b854a",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Hylia_023_Shop_Child",
+   "name": "Happy Mask Shopkeeper",
+   "p": [
+    8.96,
+    100.25,
+    -20.91
+   ],
+   "set": "Market_Child",
+   "shop": "Happy Mask Shopkeeper",
+   "version": ""
+  },
+  {
+   "age": "Adult",
+   "area": "ZoraDomain",
+   "hash": "0x6c75d5b1d9e197df",
+   "items": [
+    {
+     "actor": "Shop_Bottle_RedPotion",
+     "hash": "0x59f4cbe8f8439390",
+     "index": 0
+    },
+    {
+     "actor": "Shop_Bottle_GreenPotion",
+     "hash": "0xba2b4b8cfabbd304",
+     "index": 1
+    },
+    {
+     "actor": "Shop_Bottle_Bug",
+     "hash": "0x2e147fec1b63b996",
+     "index": 2
+    },
+    {
+     "actor": "Shop_Armor_Zora",
+     "hash": "0xb6ba0e095524cc9c",
+     "index": 3
+    },
+    {
+     "actor": "Shop_ArrowBundle_01",
+     "hash": "0x2a5dcc20417bef93",
+     "index": 4
+    },
+    {
+     "actor": "Shop_ArrowBundle_02",
+     "hash": "0xbbf163a5ba97bcc6",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Bottle_Fish",
+     "hash": "0x7a4e7997cb1ba753",
+     "index": 6
+    },
+    {
+     "actor": "Shop_ArrowBundle_03",
+     "hash": "0xf4bf947d78bf0042",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Zora_011_Shop_Adult",
+   "name": "Zora 011 Shop Adult",
+   "p": [
+    -29.53,
+    104.88,
+    20.03
+   ],
+   "set": "ZoraDomain_Adult",
+   "shop": "Zora Shop Owner",
+   "version": ""
+  },
+  {
+   "age": "Adult",
+   "area": "ZoraDomain",
+   "hash": "0x4d0b9e7cf8147701",
+   "items": [
+    {
+     "actor": "Shop_Bottle_RedPotion",
+     "hash": "0x00f3262c1988dbc1",
+     "index": 0
+    },
+    {
+     "actor": "Shop_Bottle_GreenPotion",
+     "hash": "0x175227c0ed051b74",
+     "index": 1
+    },
+    {
+     "actor": "Shop_Bottle_Bug",
+     "hash": "0x802903b88d3136a7",
+     "index": 2
+    },
+    {
+     "actor": "Shop_Armor_Zora",
+     "hash": "0xa4a5693f4138b8dc",
+     "index": 3
+    },
+    {
+     "actor": "Shop_ArrowBundle_01",
+     "hash": "0x4f4262fcce99dfe5",
+     "index": 4
+    },
+    {
+     "actor": "Shop_ArrowBundle_02",
+     "hash": "0x1ceb04ff2c69c836",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Bottle_Fish",
+     "hash": "0x1451c5b1c8320764",
+     "index": 6
+    },
+    {
+     "actor": "Shop_ArrowBundle_03",
+     "hash": "0x05a6912b4a21e473",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Zora_011_Shop_Adult",
+   "name": "Zora 011 Shop Adult",
+   "p": [
+    -29.53,
+    104.88,
+    20.03
+   ],
+   "set": "ZoraDomain_Adult_Alternative",
+   "shop": "Zora Shop Owner",
+   "version": ""
+  },
+  {
+   "age": "Child",
+   "area": "ZoraDomain",
+   "hash": "0xc961f33fda30027c",
+   "items": [
+    {
+     "actor": "Shop_Bottle_RedPotion",
+     "hash": "0x7f5afb6176d9348f",
+     "index": 0
+    },
+    {
+     "actor": "Shop_Bottle_GreenPotion",
+     "hash": "0x9f46729c6054f714",
+     "index": 1
+    },
+    {
+     "actor": "Shop_Bottle_Bug",
+     "hash": "0x1653369f13a142e7",
+     "index": 2
+    },
+    {
+     "actor": "Shop_Armor_Zora",
+     "hash": "0x1a500407d52815ac",
+     "index": 3
+    },
+    {
+     "actor": "Shop_ArrowBundle_01",
+     "hash": "0x66cad628b929f2e4",
+     "index": 4
+    },
+    {
+     "actor": "Shop_ArrowBundle_02",
+     "hash": "0x868a33a4b0792fb7",
+     "index": 5
+    },
+    {
+     "actor": "Shop_Bottle_Fish",
+     "hash": "0x5e242e866c2251a4",
+     "index": 6
+    },
+    {
+     "actor": "Shop_ArrowBundle_03",
+     "hash": "0x8c129becc190c852",
+     "index": 7
+    }
+   ],
+   "keeper": "Npc_Zora_011_Shop_Child",
+   "name": "Shop Owner",
+   "p": [
+    -29.53,
+    104.88,
+    20.03
+   ],
+   "set": "ZoraDomain_Child",
+   "shop": "Zora Shop Owner",
+   "version": ""
+  }
+ ]
+}

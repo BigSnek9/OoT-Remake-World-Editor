@@ -1,0 +1,18 @@
+{"note": "The reviewed core list (MAKER.md 14): props that are certainly solid and fully drawn, beyond the data-driven rule in oot/tiers.py (every enemy, every switch that starts something, every chest, anything proven in game). One id per line; add a row after looking at the piece, or let the user keep its type in the editor (kept_pieces.json).",
+ "core": {
+  "pot_plain": "pot family: a kit check in game, solid and opens as a pot",
+  "pot_heart": "pot family",
+  "pot_magic": "pot family",
+  "crate": "kit check in game: solid corner stop",
+  "crate_small": "crate family",
+  "push_block": "kit check in game: solid",
+  "sign": "kit check in game: solid; a placed sign with its own text read in game",
+  "door_fire": "game test run 14_aligned: solid from the front, opens and closes behind Link",
+  "door_shop": "game test run 14_aligned: solid from the front, opens and closes behind Link",
+  "column": "scenery solid clone (Maker M1): solid from the side",
+  "step_block": "scenery solid clone (Maker M1): a 0.46 m step is climbed",
+  "boulder": "scenery solid clone (Maker M1)",
+  "rock_flat": "scenery solid clone (Maker M1): stood and walked on",
+  "room_forest_hall": "a whole room walked in game: floor, walls and both doorways (its ceiling was not checked)",
+  "room_ganon_square": "a whole room walked in game: floor, walls and the doorways (its ceiling was not checked)"
+ }}

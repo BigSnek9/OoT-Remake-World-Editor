@@ -1,0 +1,23 @@
+# generated or large: not source
+cache/
+runs/
+out/
+backups/
+third_party/
+__pycache__/
+*.pyc
+*.tmp
+*.part
+# per-mod save history (the mod.json itself is tracked)
+projects/*/history/
+native/obj/
+runner.json
+runner.json.tmp
+install/heylisten_switch2/*.dll
+builder_python.txt
+# what each user makes with the editor: theirs, never part of it
+projects/
+kit/mine/*
+!kit/mine/.gitkeep
+kept_pieces.json
+oot/*.prev

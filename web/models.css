@@ -1,0 +1,51 @@
+/* Models: the game's people and each one's model, a page over the 3D view (js/edit/models.js). The list borrows the Pieces panel's look (style.css .tbx-*,
+   .tile); the viewer is the model viewer's (style.css .mv-*), here inside the page (.mv-in) instead of over the whole screen. */
+.mdl { position: absolute; inset: 0; z-index: 11; display: flex; flex-direction: column; background: var(--z-app, #19191b); color: var(--z-text); outline: 0; }
+.mdl[hidden] { display: none; }
+/* (it opens and shuts as the other pages over the view do, style.css #view > :is(.lg, .dgs, .brn), 06fdb5d: the page is solid at once, so nothing under
+   it (the start page's What's New, the view) flickers through; only its parts fade and slide in. It fades out whole as it shuts, and one shut as another
+   page opens stays as it is under the new one while that comes in) */
+#view > .mdl { transition: opacity .2s ease, display .2s allow-discrete; }
+#view > .mdl[hidden] { opacity: 0; pointer-events: none; }
+#view > .mdl > * { transition: opacity .2s ease, transform .24s cubic-bezier(.2, .8, .2, 1); }
+@starting-style { #view > .mdl:not([hidden]) > * { opacity: 0; transform: translateX(-10px); } }
+#view:has(> :is(.lg, .dgs, .brn, .mdl):not([hidden])) > .mdl[hidden] { opacity: 1; z-index: 10; transition: display .24s allow-discrete; }
+@media (prefers-reduced-motion: reduce) { #view > .mdl, #view > .mdl > * { transition: none; } }
+body.mdl-open .oe-wirehandle, body.mdl-open .oe-nearring, body.mdl-open .oe-wiredrag, body.mdl-open .oe-box, body.mdl-open .oe-wiretip { display: none !important; }
+body.mdl-open #toasts { z-index: 25; }
+body.mdl-open #loader { visibility: hidden; }
+
+.mdl-head { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; background: var(--z-head); border-bottom: 1px solid var(--z-edge); }
+.mdl-ic { display: grid; place-items: center; color: var(--characters, var(--z-accent)); }
+.mdl-head svg, .mdl-side svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.mdl-h { margin: 0; font-size: var(--z-fs); font-weight: 600; }
+.mdl-hint { color: var(--z-text-3); font-size: var(--z-fs-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mdl-body { flex: 1; min-height: 0; display: flex; }
+
+/* the list: the Pieces panel's bar, rows and tiles */
+.mdl-side { --tbx-cell: 80px; --tbx-pic: 60px; flex: none; width: 300px; min-height: 0; display: flex; flex-direction: column; background: var(--z-surface); border-right: 1px solid var(--z-edge); }
+.mdl-side.tbx-small { --tbx-cell: 58px; --tbx-pic: 48px; }
+.mdl-side .tbx-bar { padding: 8px 10px 6px; }
+.mdl-filter { display: flex; align-items: center; gap: 6px; padding: 0 10px 8px; }
+.mdl-ages { flex: 1; min-width: 0; }      /* (the shared segmented tabs, style.css .z-seg.wide) */
+.mdl-group .mdl-gn { color: var(--z-text-4, #5d5d64); font-weight: 400; font-variant-numeric: tabular-nums; }
+.mdl-count { margin-left: auto; color: var(--z-text-4, #5d5d64); font-size: var(--z-fs-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mdl-side .tbx-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.mdl-side .tile { cursor: pointer; }
+.mdl-side .tbx-empty { padding: 16px 4px; color: var(--z-text-3); font-size: var(--z-fs-s); text-align: center; }
+.mdl-side.tbx-list .tile { padding-right: 6px; }
+.mdl-side .tile:focus-visible { outline: 1px solid var(--z-accent); outline-offset: -1px; }
+
+/* the picked one, shown big */
+.mdl-view { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mdl-facts { flex: none; display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 4px 12px; border-bottom: 1px solid var(--z-edge); background: var(--z-surface); font-size: var(--z-fs-s); color: var(--z-text-2); overflow: hidden; }
+.mdl-facts > * { flex: none; white-space: nowrap; }
+.mdl-name { color: var(--z-text); font-weight: 600; }
+.mdl-n { color: var(--z-text-3); }
+.mdl-where { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mdl-none { color: var(--z-text-3); }
+.mdl-host { position: relative; flex: 1; min-height: 0; }
+.mv.mv-in { position: absolute; inset: 0; z-index: auto; outline: 0; }
+.mv.mv-in .mv-top { height: 36px; }
+
+@media (max-width: 900px) { .mdl-side { width: 230px; } .mdl-hint { display: none; } }

@@ -1,0 +1,78 @@
+/* The Cutscene Studio: a track strip at the foot of the 3D view (js/edit/cutstudio.js). Its colour is the Dialogue tab's (#wordsbtn --tabc, style.css), as the
+   studio is part of that page. The strip sits over the view and under the pages that cover it (.lg, .dgs, .brn, .mdl: z-index 10 and 11). */
+.cs-strip { --cs: #e8c84a; --cs-h: 248px; --cs-head: 92px; position: absolute; left: 0; right: 0; bottom: 0; height: var(--cs-h); z-index: 6; display: flex; flex-direction: column;
+  background: var(--z-surface, #1e2025); border-top: 1px solid var(--z-line-2, #434852); color: var(--z-text); font-size: var(--z-fs-s, 12px); min-width: 0; }
+.cs-strip[hidden] { display: none; }
+.cs-strip *, .cs-strip *::before, .cs-strip *::after { box-sizing: border-box; }
+body:is(.lg-open, .dgs-open, .brn-open, .mdl-open, .std-open) .cs-strip, body:is(.lg-open, .dgs-open, .brn-open, .mdl-open, .std-open) .cs-over { display: none; }
+
+/* the bar: name, start, world, ending, length, play */
+.cs-top { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--z-head, #23252b); border-bottom: 1px solid var(--z-line, #2f323a);
+  min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.cs-title { flex: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--cs); margin-right: 2px; }
+.cs-ico { display: inline-flex; }
+.cs-name { flex: 0 1 180px; width: 180px; min-width: 90px; }
+.cs-select { flex: none; width: auto; max-width: 190px; height: var(--z-h-s, 22px); padding: 0 4px; font-size: var(--z-fs-s, 12px); text-overflow: ellipsis; }
+.cs-num { flex: none; width: 64px; height: var(--z-h-s, 22px); padding: 0 4px; font-size: var(--z-fs-s, 12px); }
+.cs-sep { flex: none; width: 1px; height: 18px; background: var(--z-line-2, #434852); margin: 0 2px; }
+.cs-grow { flex: 1 1 0; min-width: 4px; }
+.cs-len { flex: none; color: var(--z-text-3); font-variant-numeric: tabular-nums; }
+.cs-check { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--z-text-2); white-space: nowrap; }
+.cs-checkstart { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }      /* (a Link's state start: the check, its number, its words) */
+.cs-checkstart .cs-say { min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--z-text-2); font-size: var(--z-fs-xs); }
+.cs-top .z-btn { flex: none; }
+
+/* the lanes (left) and the picked block's settings (right) */
+.cs-body { flex: 1 1 auto; display: flex; min-height: 0; }
+.cs-scroll { position: relative; flex: 1 1 auto; min-width: 0; overflow: auto; scrollbar-width: thin; }
+.cs-tracks { position: relative; display: flex; flex-direction: column; min-width: 100%; width: max-content; cursor: text; }
+.cs-ruler { position: relative; height: 18px; flex: none; border-bottom: 1px solid var(--z-line, #2f323a); }
+.cs-tick { position: absolute; left: 0; top: 0; bottom: 0; padding-left: 3px; border-left: 1px solid var(--z-line, #2f323a); color: var(--z-text-4); font-size: var(--z-fs-xs, 11px);
+  line-height: 18px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.cs-lane { display: flex; flex: none; height: 28px; border-bottom: 1px solid var(--z-line, #2f323a); }
+.cs-lanehead { position: sticky; left: 0; z-index: 2; flex: none; width: var(--cs-head); display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  padding: 0 4px 0 8px; background: var(--z-head, #23252b); border-right: 1px solid var(--z-line, #2f323a); color: var(--z-text-2); font-weight: 600; cursor: default; }
+.cs-add { flex: none; width: 20px; height: 20px; border: 1px solid var(--z-line-2); border-radius: var(--z-r); background: var(--z-raised); color: var(--z-text-2); cursor: pointer;
+  font: 600 13px/1 var(--oe-sans, sans-serif); padding: 0; }
+.cs-add:hover { background: var(--z-hover); color: var(--z-text); }
+.cs-track { position: relative; flex: none; height: 100%; }
+.cs-item { --c: var(--cs); position: absolute; left: 0; top: 3px; height: 22px; display: flex; align-items: center; padding: 0 6px; min-width: 18px; box-sizing: border-box; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: var(--z-r); background: color-mix(in srgb, var(--c) 18%, var(--z-surface)); color: var(--z-text);
+  font-size: var(--z-fs-xs, 11px); overflow: hidden; }
+.cs-item:hover, .cs-item:focus-visible { z-index: 1; background: color-mix(in srgb, var(--c) 28%, var(--z-surface)); }
+.cs-item.on { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+.cs-item.out { border-style: dashed; opacity: .55; }      /* (a step the build leaves out: its person is gone or in another area) */
+.cs-itext { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-item.camera { --c: #e8c84a; } .cs-item.words { --c: #f0d98a; } .cs-item.link { --c: #6fcf7f; } .cs-item.people { --c: #d98a50; }
+.cs-item.sound { --c: #a98bf0; } .cs-item.screen { --c: #5b9dff; }
+.cs-play { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--cs); pointer-events: none; z-index: 3; will-change: transform; }
+
+.cs-insp { flex: none; width: 270px; display: flex; flex-direction: column; gap: 6px; padding: 8px; overflow-y: auto; border-left: 1px solid var(--z-line, #2f323a);
+  background: var(--z-app, #15161a); scrollbar-width: thin; }
+.cs-ihead { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 600; color: var(--cs); }
+.cs-field { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 6px; }
+.cs-field .cs-select, .cs-field .cs-num, .cs-field .z-input { width: 100%; max-width: none; }
+.cs-label { color: var(--z-text-3); }
+.cs-text { height: auto; min-height: 54px; padding: 4px 6px; resize: vertical; font: inherit; line-height: 1.35; }
+.cs-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--z-text-2); font-variant-numeric: tabular-nums; }
+.cs-hint { color: var(--z-text-3); line-height: 1.4; overflow-wrap: anywhere; }
+
+/* the preview over the view: words box, black, place card */
+.cs-over { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.cs-over[hidden] { display: none; }
+.cs-fade { position: absolute; inset: 0; background: #000; opacity: 0; }
+.cs-words { position: absolute; left: 50%; bottom: calc(248px + 28px); transform: translateX(-50%); width: min(620px, calc(100% - 32px)); box-sizing: border-box; padding: 12px 16px;
+  border-radius: 10px; background: rgba(8, 10, 16, .82); border: 1px solid rgba(255, 255, 255, .14); color: #fff; font-size: 15px; line-height: 1.45; display: grid; gap: 4px;
+  overflow-wrap: anywhere; }
+.cs-words[hidden] { display: none; }
+.cs-words b { color: var(--cs, #e8c84a); font-size: 13px; }
+.cs-card { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); padding: 6px 28px; color: #fff; font: 600 26px/1.2 var(--oe-sans, sans-serif); letter-spacing: .04em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .8); white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
+.cs-card[hidden] { display: none; }
+
+/* the list on the Dialogue page (words.js cutsView) */
+.wd-cutrow { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.wd-cutrow > .wd-who { flex: 1 1 auto; min-width: 0; }
+
+@media (max-width: 900px) { .cs-insp { width: 210px; } .cs-name { flex-basis: 120px; width: 120px; } }

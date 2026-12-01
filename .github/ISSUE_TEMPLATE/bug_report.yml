@@ -1,0 +1,89 @@
+name: Bug report
+description: Something broke, crashed or doesn't look right
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time, it really helps.
+
+        Fill in what you can. A rough report with these details beats a tidy one without them, because it saves us going back and forth.
+
+        Tip: in the editor, **Options > Report a Bug** collects the technical details for you. Paste them into the last box.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, step by step, and what went wrong.
+      placeholder: |
+        1. Opened Inside the Deku Tree
+        2. Placed a Stalfos near the entrance
+        3. Hit Play
+        The game closed while it was loading.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+      placeholder: The level loads and the Stalfos is standing there.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - In the editor
+        - In the game, after pressing Play
+        - Starting the editor
+        - Exporting or importing a mod
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: map
+    attributes:
+      label: Which map?
+      description: The name on the Map button at the top left.
+      placeholder: Inside the Deku Tree
+  - type: dropdown
+    id: game
+    attributes:
+      label: Which game are you using?
+      options:
+        - Hookshot
+        - HeyListen
+        - Longshot
+        - Another recomp
+        - An emulator
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Its version, if you know it
+      placeholder: Longshot v3.0.0
+  - type: dropdown
+    id: often
+    attributes:
+      label: Does it happen every time?
+      options:
+        - Every time
+        - Sometimes
+        - Only once so far
+  - type: textarea
+    id: mod
+    attributes:
+      label: Your mod
+      description: Most bugs I can find in minutes with the mod, and can't find at all without it. In the editor, Options > Export makes a zip. Drag it in here if you're happy to share it.
+  - type: textarea
+    id: picture
+    attributes:
+      label: Screenshot or clip
+      description: If it's something you can see, a picture says it faster. Drag it in here.
+  - type: textarea
+    id: details
+    attributes:
+      label: Details from the editor
+      description: Options > Report a Bug > Copy details, then paste here.
+      render: text

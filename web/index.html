@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OoT Remake World Editor</title>
+<link id="favicon" rel="icon" type="image/svg+xml" href="favicon.svg">
+<script>
+  // (a design decision, 2026-11-23: the page icon was the gold rupee, now the game's carpenter's tool: the poacher's saw, the game's own
+  // icon for the head carpenter's work tool (its words: "a work tool for her father"), as on the Options button, once it has loaded;
+  // favicon.svg, the editor's own mark, stays if the game's icons can't be read. Nothing from the game ships with the editor: the saw is read
+  // from the user's own game files, as every picture of the game is)
+  (function () { var u = "/api/icon?name=Item_PoacherSaw&size=64&trim=1", i = new Image();
+    i.onload = function () { var l = document.getElementById("favicon"); if (l) { l.type = "image/png"; l.href = u; } }; i.src = u; })();
+</script>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js",
+               "three/addons/": "./vendor/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="app">
+<!-- TOP BAR: the level, where you are in it, and the game (Save Manager, Play) -->
+<header id="top">
+  <!-- OPTIONS (a design decision, 2026-11-17: the brand into an Options drop down with all the Level menu's rows; the mod's name beside it is a label) -->
+  <button id="optbtn" class="brand" aria-haspopup="menu" title="New, open, save and export mods; My Mods, Keybinds and Tours">
+    <img class="brandic" src="/api/icon?name=Item_PoacherSaw&amp;size=64" alt="" draggable="false" onerror="this.remove(); document.querySelector('#optbtn .brandsvg').hidden = false">
+    <svg class="brandsvg" hidden width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l8.5 8.5-8.5 8.5L1.5 10z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 6l4 4-4 4-4-4z" fill="currentColor"/></svg>
+    <span>Options</span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg>
+  </button>
+  <span class="tsep" aria-hidden="true"></span>
+  <!-- (Mod and Map: two clear buttons with the start page's icons, to pick a mod and a map from the top left; a design decision, 2026-11-18) -->
+  <button id="modbtn" class="crumb pick" aria-haspopup="menu" title="Pick a mod"><svg class="pick-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l5.6 2.8v6.8L8 14.2l-5.6-2.8V4.6z"/><path d="M2.4 4.6L8 7.4l5.6-2.8M8 7.4v6.8"/><path d="M5.2 3.2l5.6 2.8"/></svg><span class="lbl">Mod</span><span id="modname" class="val">Untitled</span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
+  <button id="areabtn" class="crumb pick" aria-haspopup="menu" title="Pick a map"><svg class="pick-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.8 3.6l4-1.6 4.4 1.6 4-1.6v10.4l-4 1.6-4.4-1.6-4 1.6z"/><path d="M5.8 2v10.4M10.2 3.6V14"/></svg><span class="lbl">Map</span><span id="areaname" class="val t3">None</span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
+  <div id="layoutsw" role="group" aria-label="This map"></div>
+  <span class="tsep" aria-hidden="true"></span>
+  <button id="undo" class="icon" aria-label="Undo" title="Undo" data-keycmd="undo" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L2.5 6.5 6 10M3 6.5h6.5a4 4 0 010 8H7"/></svg></button>
+  <button id="redo" class="icon" aria-label="Redo" title="Redo" data-keycmd="redo" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3l3.5 3.5L10 10M13 6.5H6.5a4 4 0 000 8H9"/></svg></button>
+  <span class="tsep" aria-hidden="true"></span>
+  <nav id="railleft" class="rail" aria-label="Panels"></nav>
+  <div class="grow"></div>
+  <nav id="railright" class="rail" aria-label="Panels"></nav>
+  <!-- LOAD (tasks/ROOMS_PLAN.md Step A): the map's full objects near one spot against the game's own most; filled by web/js/edit/loadmeter.js -->
+  <div id="loadmeter" hidden></div>
+  <span class="tsep" aria-hidden="true"></span>
+  <button id="gamebtn" class="tbtn2" title="Choose the game" aria-haspopup="menu" aria-expanded="false"><svg class="pad" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.7 4h6.6c1.9 0 3.1 1.3 3.5 3.4l.6 3.3c.3 1.6-1.5 2.5-2.6 1.4L11.3 10.6H4.7l-1.5 1.5c-1.1 1.1-2.9.2-2.6-1.4l.6-3.3C1.6 5.3 2.8 4 4.7 4z"/><path d="M4.8 6.3v2.6M3.5 7.6h2.6"/><circle class="pad-b" cx="10.9" cy="6.7" r=".75"/><circle class="pad-b" cx="12.3" cy="8.3" r=".75"/></svg><span class="val">Game</span><svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></button>
+  <!-- LIVE SAVE EDIT (a design decision, 2026-11-17: next to Play, orange, as prominent as Play): the save editor, live while the game runs; Teleport is in it -->
+  <button id="livebtn" class="primary live" title="Save Manager"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13.6S1.8 9.9 1.8 5.6A3.2 3.2 0 0 1 8 4.2a3.2 3.2 0 0 1 6.2 1.4C14.2 9.9 8 13.6 8 13.6z"/><path d="M3.6 8.1h2.2l1-1.9 1.6 3.4 1-1.5h2.9"/></svg><span class="lbl">Save Manager</span></button>
+  <!-- PLAY'S ARROW (a design decision, 2026-11-18): the left half of Play opens Play's options (playopts.js) -->
+  <span class="psplit"><button id="playmore" class="primary" title="Play options" aria-label="Play options" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.25 6.37 L15.10 6.78 L15.10 9.22 L13.25 9.63 L12.86 10.57 L13.88 12.16 L12.16 13.88 L10.57 12.86 L9.63 13.25 L9.22 15.10 L6.78 15.10 L6.37 13.25 L5.43 12.86 L3.84 13.88 L2.12 12.16 L3.14 10.57 L2.75 9.63 L0.90 9.22 L0.90 6.78 L2.75 6.37 L3.14 5.43 L2.12 3.84 L3.84 2.12 L5.43 3.14 L6.37 2.75 L6.78 0.90 L9.22 0.90 L9.63 2.75 L10.57 3.14 L12.16 2.12 L13.88 3.84 L12.86 5.43Z"/><circle cx="8" cy="8" r="2.4"/></svg></button><button id="playbtn" class="primary" title="Build your level and start the game (F5)"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.5l8 4.5-8 4.5z"/></svg><span class="lbl">Play</span><span class="kbd">F5</span></button></span>
+</header>
+
+<div id="body">
+  <!-- LEFT DOCK: the Toolbox (every piece); its button, and the other panels', are in the top bar -->
+  <aside id="dockleft" class="dock left" aria-label="Objects"></aside>
+  <div id="gripleft" class="dockgrip" data-side="left" title="Drag to resize" aria-hidden="true"></div>
+
+  <!-- THE VIEW -->
+  <main id="view">
+    <canvas id="canvas" tabindex="0" aria-label="3D view"></canvas>
+    <div data-slot="view:mode" class="slot" hidden></div>
+    <div id="hover" class="chip-label" hidden></div>
+    <div id="labels" aria-hidden="true"></div>
+    <button id="campos" class="readout mono" title="Copy this view"><span id="campostext"></span></button>
+    <div id="perf" class="readout mono" hidden></div>
+    <div id="toasts" aria-live="polite"></div>
+  </main>
+
+  <!-- RIGHT DOCK: the selected piece (settings and wires) -->
+  <div id="gripright" class="dockgrip" data-side="right" title="Drag to resize" aria-hidden="true"></div>
+  <aside id="dockright" class="dock right" aria-label="Object"></aside>
+</div>
+
+<!-- STATUS BAR: how pieces snap, what the mouse does now, the view -->
+<footer id="statusbar">
+  <div id="roomsbar" class="sbgroup" hidden></div>
+  <div data-slot="view:maker" class="slot sbgroup" hidden></div>
+  <span class="sbsep" aria-hidden="true"></span>
+  <div id="sbhint" class="sbhint" role="status"></div>
+  <span class="grow"></span>
+  <span data-slot="status:save" class="slot sbgroup" hidden></span>
+  <span class="sbsep" aria-hidden="true"></span>
+  <div id="camtools" class="sbgroup" role="toolbar" aria-label="View and camera"></div>
+  <div id="helptools" class="sbgroup" role="toolbar" aria-label="Help"></div>
+</footer>
+</div>
+<div id="menus"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

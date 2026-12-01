@@ -1,0 +1,1449 @@
+{
+ "Enemy_Amos": {
+  "placed": 9,
+  "areas": {
+   "DodongoCavern": 5,
+   "InsideGanonCastle": 1,
+   "SpiritTemple": 3
+  },
+  "book": true,
+  "how": "piece",
+  "by": "armos"
+ },
+ "Enemy_Amos_AlwaysRespawn": {
+  "placed": 3,
+  "areas": {
+   "SpiritTemple": 3
+  },
+  "book": false,
+  "how": "comes back",
+  "by": "armos"
+ },
+ "Enemy_Anubis": {
+  "placed": 4,
+  "areas": {
+   "SpiritTemple": 4
+  },
+  "book": true,
+  "how": "piece",
+  "by": "anubis"
+ },
+ "Enemy_BabyDodongo": {
+  "placed": 22,
+  "areas": {
+   "DeathMountainTrail": 10,
+   "DodongoCavern": 12
+  },
+  "book": true,
+  "how": "piece",
+  "by": "baby_dodongo"
+ },
+ "Enemy_Bari": {
+  "placed": 4,
+  "areas": {
+   "InsideJabuJabuBelly": 4
+  },
+  "book": true,
+  "how": "piece",
+  "by": "bari"
+ },
+ "Enemy_Beamos": {
+  "placed": 14,
+  "areas": {
+   "BottomOfTheWell": 1,
+   "DesertColossus": 2,
+   "DodongoCavern": 3,
+   "GerudoTrainingGround": 1,
+   "InsideGanonCastle": 2,
+   "ShadowTemple": 2,
+   "SpiritTemple": 3
+  },
+  "book": true,
+  "how": "piece",
+  "by": "beamos"
+ },
+ "Enemy_Beamos_For_High_Place": {
+  "placed": 7,
+  "areas": {
+   "InsideGanonCastle": 2,
+   "SpiritTemple": 5
+  },
+  "book": false,
+  "how": "option",
+  "by": "beamos"
+ },
+ "Enemy_Biri": {
+  "placed": 20,
+  "areas": {
+   "InsideJabuJabuBelly": 20
+  },
+  "book": true,
+  "how": "piece",
+  "by": "biri"
+ },
+ "Enemy_Bubble_Blue": {
+  "placed": 8,
+  "areas": {
+   "ForestTemple": 8
+  },
+  "book": true,
+  "how": "piece",
+  "by": "bubble_blue"
+ },
+ "Enemy_Bubble_Green": {
+  "placed": 6,
+  "areas": {
+   "ForestTemple": 2,
+   "InsideGanonCastle": 2,
+   "SpiritTemple": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "bubble_green"
+ },
+ "Enemy_Bubble_Green_Big": {
+  "placed": 2,
+  "areas": {
+   "BottomOfTheWell": 2
+  },
+  "book": true,
+  "how": "option",
+  "by": "bubble_green"
+ },
+ "Enemy_Bubble_Green_Haribote": {
+  "placed": 5,
+  "areas": {
+   "GanonCastle": 5
+  },
+  "book": false,
+  "how": "dummy",
+  "why": "A dummy figure (the game's word: Haribote), with no name of its own."
+ },
+ "Enemy_Bubble_Red": {
+  "placed": 33,
+  "areas": {
+   "DeathMountainCrater": 4,
+   "FireTemple": 22,
+   "GerudoTrainingGround": 2,
+   "InsideGanonCastle": 4,
+   "ShadowTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "bubble"
+ },
+ "Enemy_Bubble_White": {
+  "placed": 3,
+  "areas": {
+   "SpiritTemple": 3
+  },
+  "book": true,
+  "how": "piece",
+  "by": "bubble_white"
+ },
+ "Enemy_CrazyFloorTile": {
+  "placed": 13,
+  "areas": {
+   "FireTemple": 13
+  },
+  "book": true,
+  "how": "piece",
+  "by": "crazy_floor_tile"
+ },
+ "Enemy_DeadHand": {
+  "placed": 2,
+  "areas": {
+   "BottomOfTheWell": 1,
+   "ShadowTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "dead_hand"
+ },
+ "Enemy_DeadHand_Hand": {
+  "placed": 10,
+  "areas": {
+   "BottomOfTheWell": 4,
+   "ShadowTemple": 6
+  },
+  "book": true,
+  "how": "piece",
+  "by": "dead_hand_hand"
+ },
+ "Enemy_Dekubaba": {
+  "placed": 31,
+  "areas": {
+   "BottomOfTheWell": 1,
+   "ForestTemple": 4,
+   "InsideTheDekuTree": 10,
+   "KokiriForest": 14,
+   "Market": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "deku_baba"
+ },
+ "Enemy_Dekubaba_Withered": {
+  "placed": 9,
+  "areas": {
+   "InsideTheDekuTree": 4,
+   "KokiriForest": 5
+  },
+  "book": true,
+  "how": "piece",
+  "by": "deku_baba_withered"
+ },
+ "Enemy_Dinolfos": {
+  "placed": 10,
+  "areas": {
+   "DeathMountainCrater": 4,
+   "GerudoTrainingGround": 2,
+   "InsideGanonCastle": 2,
+   "SpiritTemple": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "dinolfos"
+ },
+ "Enemy_Dinolfos_Haribote": {
+  "placed": 3,
+  "areas": {
+   "GanonCastle": 3
+  },
+  "book": false,
+  "how": "dummy",
+  "why": "A dummy figure (the game's word: Haribote), with no name of its own."
+ },
+ "Enemy_Dodongo": {
+  "placed": 5,
+  "areas": {
+   "DodongoCavern": 5
+  },
+  "book": true,
+  "how": "piece",
+  "by": "dodongo"
+ },
+ "Enemy_DungeonBoss_Barinade": {
+  "placed": 1,
+  "areas": {
+   "InsideJabuJabuBelly": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "boss_barinade"
+ },
+ "Enemy_DungeonBoss_Barinade_Jellyfish": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "boss part",
+  "why": "Part of Enemy_DungeonBoss_Barinade: the boss makes it in its fight."
+ },
+ "Enemy_DungeonBoss_BongoBongo": {
+  "placed": 1,
+  "areas": {
+   "ShadowTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "boss_bongo_bongo"
+ },
+ "Enemy_DungeonBoss_BongoBongo_LeftHand": {
+  "placed": 1,
+  "areas": {
+   "ShadowTemple": 1
+  },
+  "book": true,
+  "how": "boss part",
+  "why": "Part of Enemy_DungeonBoss_BongoBongo: the boss makes it in its fight."
+ },
+ "Enemy_DungeonBoss_BongoBongo_RightHand": {
+  "placed": 1,
+  "areas": {
+   "ShadowTemple": 1
+  },
+  "book": true,
+  "how": "boss part",
+  "why": "Part of Enemy_DungeonBoss_BongoBongo: the boss makes it in its fight."
+ },
+ "Enemy_DungeonBoss_Dodongo": {
+  "placed": 1,
+  "areas": {
+   "DodongoCavern": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "boss_dodongo"
+ },
+ "Enemy_DungeonBoss_Ganon": {
+  "placed": 1,
+  "areas": {
+   "GanonCastle": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "boss_ganon"
+ },
+ "Enemy_DungeonBoss_Ganon_SecondHalfBattle": {
+  "placed": 1,
+  "areas": {
+   "GanonCastle": 1
+  },
+  "book": false,
+  "how": "twin",
+  "by": "boss_ganon",
+  "why": "Looks the same as Enemy_DungeonBoss_Ganon and shares its name: only its numbers differ."
+ },
+ "Enemy_DungeonBoss_Ganondorf": {
+  "placed": 1,
+  "areas": {
+   "InsideGanonCastle": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "boss_ganondorf"
+ },
+ "Enemy_DungeonBoss_Gohma": {
+  "placed": 1,
+  "areas": {
+   "InsideTheDekuTree": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "boss_gohma"
+ },
+ "Enemy_DungeonBoss_Kotake": {
+  "placed": 1,
+  "areas": {
+   "SpiritTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "boss_kotake"
+ },
+ "Enemy_DungeonBoss_Koume": {
+  "placed": 1,
+  "areas": {
+   "SpiritTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "boss_koume"
+ },
+ "Enemy_DungeonBoss_Morpha": {
+  "placed": 1,
+  "areas": {
+   "WaterTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "boss_morpha"
+ },
+ "Enemy_DungeonBoss_Morpha_Tentacle": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "boss part",
+  "why": "Part of Enemy_DungeonBoss_Morpha: the boss makes it in its fight."
+ },
+ "Enemy_DungeonBoss_PhantomGanon": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "boss_phantom_ganon"
+ },
+ "Enemy_DungeonBoss_Twinrova": {
+  "placed": 1,
+  "areas": {
+   "SpiritTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "boss_twinrova"
+ },
+ "Enemy_DungeonBoss_Volvagia": {
+  "placed": 1,
+  "areas": {
+   "FireTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "boss_volvagia"
+ },
+ "Enemy_Floormaster": {
+  "placed": 12,
+  "areas": {
+   "ForestTemple": 1,
+   "InsideGanonCastle": 9,
+   "ShadowTemple": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "floormaster"
+ },
+ "Enemy_Floormaster_Little": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "piece",
+  "by": "floormaster_little",
+  "added": "2026-11-16"
+ },
+ "Enemy_Floormaster_Truth": {
+  "placed": 2,
+  "areas": {
+   "ShadowTemple": 1,
+   "SpiritTemple": 1
+  },
+  "book": false,
+  "how": "option",
+  "by": "floormaster"
+ },
+ "Enemy_FlyingPot": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "book entry",
+  "by": "flying_pot",
+  "why": "The monster book's entry for Enemy_FlyingPot_SpiritTemple: the game places only those."
+ },
+ "Enemy_FlyingPot_IceCavern": {
+  "placed": 2,
+  "areas": {
+   "IceCavern": 2
+  },
+  "book": false,
+  "how": "piece",
+  "by": "flying_pot_ice_cavern",
+  "added": "2026-11-16"
+ },
+ "Enemy_FlyingPot_ShadowTemple": {
+  "placed": 5,
+  "areas": {
+   "ShadowTemple": 5
+  },
+  "book": false,
+  "how": "piece",
+  "by": "flying_pot_shadow_temple",
+  "added": "2026-11-16"
+ },
+ "Enemy_FlyingPot_SpiritTemple": {
+  "placed": 16,
+  "areas": {
+   "GerudoFortress": 3,
+   "SpiritTemple": 13
+  },
+  "book": false,
+  "how": "piece",
+  "by": "flying_pot"
+ },
+ "Enemy_Freezard": {
+  "placed": 5,
+  "areas": {
+   "IceCavern": 3,
+   "InsideGanonCastle": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "freezard"
+ },
+ "Enemy_Freezard_Fixed": {
+  "placed": 8,
+  "areas": {
+   "IceCavern": 8
+  },
+  "book": false,
+  "how": "option",
+  "by": "freezard"
+ },
+ "Enemy_GhostPicturePerformer_PhantomGanon": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": false,
+  "how": "performer",
+  "why": "An actor of the Forest Temple's paintings, not a creature."
+ },
+ "Enemy_GhostPicturePerformer_PhantomGanonHorse": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": false,
+  "how": "performer",
+  "why": "An actor of the Forest Temple's paintings, not a creature."
+ },
+ "Enemy_GhostPicturePerformer_PhantomGanonHorse_Imitation": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": false,
+  "how": "performer",
+  "why": "An actor of the Forest Temple's paintings, not a creature."
+ },
+ "Enemy_GhostPicturePerformer_PhantomGanonImitation": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": false,
+  "how": "performer",
+  "why": "An actor of the Forest Temple's paintings, not a creature."
+ },
+ "Enemy_GhostPicturePerformer_Poe_Amy": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": false,
+  "how": "performer",
+  "why": "An actor of the Forest Temple's paintings, not a creature."
+ },
+ "Enemy_GhostPicturePerformer_Poe_Beth": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": false,
+  "how": "performer",
+  "why": "An actor of the Forest Temple's paintings, not a creature."
+ },
+ "Enemy_GhostPicturePerformer_Poe_Joelle": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": false,
+  "how": "performer",
+  "why": "An actor of the Forest Temple's paintings, not a creature."
+ },
+ "Enemy_GhostPicturePerformer_Poe_Meg": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": false,
+  "how": "boss part",
+  "why": "Part of Enemy_MiddleBoss_Poe_Meg: the boss makes it in its fight."
+ },
+ "Enemy_Gibdo": {
+  "placed": 7,
+  "areas": {
+   "BottomOfTheWell": 3,
+   "ShadowTemple": 4
+  },
+  "book": true,
+  "how": "piece",
+  "by": "gibdo"
+ },
+ "Enemy_Gohma_Egg": {
+  "placed": 3,
+  "areas": {
+   "InsideTheDekuTree": 3
+  },
+  "book": true,
+  "how": "piece",
+  "by": "gohma_egg"
+ },
+ "Enemy_Gohma_Larva": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "piece",
+  "by": "gohma_larva",
+  "added": "2026-11-16"
+ },
+ "Enemy_Guay": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "twin",
+  "by": "guay",
+  "why": "Looks the same as Enemy_Guay_Fixed and shares its name: only its numbers differ."
+ },
+ "Enemy_Guay_Boss": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "piece",
+  "by": "guay_boss",
+  "added": "2026-11-16"
+ },
+ "Enemy_Guay_Fixed": {
+  "placed": 23,
+  "areas": {
+   "DesertColossus": 6,
+   "HyruleField": 17
+  },
+  "book": false,
+  "how": "piece",
+  "by": "guay"
+ },
+ "Enemy_IronKnuckle_Black": {
+  "placed": 1,
+  "areas": {
+   "InsideGanonCastle": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "iron_knuckle_black"
+ },
+ "Enemy_IronKnuckle_Silver": {
+  "placed": 2,
+  "areas": {
+   "SpiritTemple": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "iron_knuckle"
+ },
+ "Enemy_IronKnuckle_White": {
+  "placed": 1,
+  "areas": {
+   "InsideGanonCastle": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "iron_knuckle_white"
+ },
+ "Enemy_Keese": {
+  "placed": 42,
+  "areas": {
+   "BottomOfTheWell": 8,
+   "DodongoCavern": 5,
+   "FireTemple": 6,
+   "Graveyard": 8,
+   "IceCavern": 3,
+   "ShadowTemple": 4,
+   "SpiritTemple": 6,
+   "WaterTemple": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "keese"
+ },
+ "Enemy_Keese_Fire": {
+  "placed": 42,
+  "areas": {
+   "BottomOfTheWell": 3,
+   "DodongoCavern": 8,
+   "FireTemple": 17,
+   "GerudoTrainingGround": 2,
+   "InsideGanonCastle": 4,
+   "ShadowTemple": 5,
+   "SpiritTemple": 3
+  },
+  "book": true,
+  "how": "piece",
+  "by": "keese_fire"
+ },
+ "Enemy_Keese_Ice": {
+  "placed": 6,
+  "areas": {
+   "IceCavern": 6
+  },
+  "book": true,
+  "how": "piece",
+  "by": "keese_ice"
+ },
+ "Enemy_Keese_Truth": {
+  "placed": 3,
+  "areas": {
+   "InsideGanonCastle": 3
+  },
+  "book": false,
+  "how": "option",
+  "by": "keese"
+ },
+ "Enemy_Leever": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "twin",
+  "by": "leever",
+  "why": "Looks the same as Enemy_Leever_Fixed and shares its name: only its numbers differ."
+ },
+ "Enemy_Leever_Big": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "piece",
+  "by": "leever_big",
+  "added": "2026-11-16"
+ },
+ "Enemy_Leever_Fixed": {
+  "placed": 6,
+  "areas": {
+   "HountedWasteland": 6
+  },
+  "book": false,
+  "how": "piece",
+  "by": "leever"
+ },
+ "Enemy_LikeLike": {
+  "placed": 11,
+  "areas": {
+   "BottomOfTheWell": 1,
+   "FireTemple": 2,
+   "GerudoTrainingGround": 3,
+   "InsideGanonCastle": 1,
+   "ShadowTemple": 1,
+   "SpiritTemple": 2,
+   "WaterTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "like_like"
+ },
+ "Enemy_Lizalfos": {
+  "placed": 4,
+  "areas": {
+   "SpiritTemple": 4
+  },
+  "book": false,
+  "how": "piece",
+  "by": "lizalfos"
+ },
+ "Enemy_MiddleBoss_BigOcto": {
+  "placed": 1,
+  "areas": {
+   "InsideJabuJabuBelly": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "big_octo"
+ },
+ "Enemy_MiddleBoss_DarkLink": {
+  "placed": 1,
+  "areas": {
+   "WaterTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "dark_link"
+ },
+ "Enemy_MiddleBoss_FlareDancer": {
+  "placed": 2,
+  "areas": {
+   "FireTemple": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "flare_dancer"
+ },
+ "Enemy_MiddleBoss_FlareDancer_FireBody": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "boss part",
+  "why": "Part of Enemy_MiddleBoss_FlareDancer: the boss makes it in its fight."
+ },
+ "Enemy_MiddleBoss_GerudoThief": {
+  "placed": 1,
+  "areas": {
+   "GerudoFortress": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "gerudo_thief"
+ },
+ "Enemy_MiddleBoss_GerudoThief_02": {
+  "placed": 1,
+  "areas": {
+   "GerudoFortress": 1
+  },
+  "book": false,
+  "how": "twin",
+  "by": "gerudo_thief",
+  "why": "Looks the same as Enemy_MiddleBoss_GerudoThief and shares its name: only its numbers differ."
+ },
+ "Enemy_MiddleBoss_GerudoThief_03": {
+  "placed": 1,
+  "areas": {
+   "GerudoFortress": 1
+  },
+  "book": false,
+  "how": "twin",
+  "by": "gerudo_thief",
+  "why": "Looks the same as Enemy_MiddleBoss_GerudoThief and shares its name: only its numbers differ."
+ },
+ "Enemy_MiddleBoss_GerudoThief_04": {
+  "placed": 1,
+  "areas": {
+   "GerudoFortress": 1
+  },
+  "book": false,
+  "how": "twin",
+  "by": "gerudo_thief",
+  "why": "Looks the same as Enemy_MiddleBoss_GerudoThief and shares its name: only its numbers differ."
+ },
+ "Enemy_MiddleBoss_IronKnuckle_Nabooru": {
+  "placed": 1,
+  "areas": {
+   "SpiritTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "nabooru"
+ },
+ "Enemy_MiddleBoss_Lizalfos": {
+  "placed": 4,
+  "areas": {
+   "DodongoCavern": 4
+  },
+  "book": true,
+  "how": "piece",
+  "by": "lizalfos_boss"
+ },
+ "Enemy_MiddleBoss_Poe_Meg": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "poe_meg"
+ },
+ "Enemy_Moblin": {
+  "placed": 5,
+  "areas": {
+   "SacredForestMeadow": 5
+  },
+  "book": true,
+  "how": "piece",
+  "by": "moblin"
+ },
+ "Enemy_Moblin_Club": {
+  "placed": 2,
+  "areas": {
+   "SacredForestMeadow": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "club_moblin"
+ },
+ "Enemy_Octorok": {
+  "placed": 40,
+  "areas": {
+   "ForestTemple": 2,
+   "GerudoValley": 11,
+   "HyruleField": 5,
+   "InsideJabuJabuBelly": 6,
+   "KokiriForest": 2,
+   "ZoraFountain": 4,
+   "ZoraRiver": 10
+  },
+  "book": true,
+  "how": "piece",
+  "by": "octorok"
+ },
+ "Enemy_Peahat": {
+  "placed": 3,
+  "areas": {
+   "HyruleField": 3
+  },
+  "book": true,
+  "how": "piece",
+  "by": "peahat"
+ },
+ "Enemy_Peahat_AircraftCarrier": {
+  "placed": 2,
+  "areas": {
+   "HyruleField": 2
+  },
+  "book": false,
+  "how": "option",
+  "by": "peahat"
+ },
+ "Enemy_Peahat_Larva": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "twin",
+  "by": "peahat_larva",
+  "why": "Looks the same as Enemy_Peahat_Larva_Independent and shares its name: only its numbers differ."
+ },
+ "Enemy_Peahat_Larva_Independent": {
+  "placed": 16,
+  "areas": {
+   "HyruleField": 16
+  },
+  "book": false,
+  "how": "piece",
+  "by": "peahat_larva"
+ },
+ "Enemy_PhantomGanonHorse": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "boss part",
+  "why": "Part of a boss: the boss makes it in its fight."
+ },
+ "Enemy_Poe": {
+  "placed": 8,
+  "areas": {
+   "Graveyard": 3,
+   "HyruleField": 5
+  },
+  "book": true,
+  "how": "piece",
+  "by": "poe"
+ },
+ "Enemy_Poe_Amy": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "poe_sister"
+ },
+ "Enemy_Poe_Beth": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "poe_beth",
+  "added": "2026-11-16"
+ },
+ "Enemy_Poe_Big": {
+  "placed": 10,
+  "areas": {
+   "HyruleField": 10
+  },
+  "book": true,
+  "how": "piece",
+  "by": "poe_big"
+ },
+ "Enemy_Poe_Flat": {
+  "placed": 2,
+  "areas": {
+   "Graveyard": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "poe_flat"
+ },
+ "Enemy_Poe_Hyrule": {
+  "placed": 4,
+  "areas": {
+   "HyruleField": 4
+  },
+  "book": true,
+  "how": "piece",
+  "by": "poe_field"
+ },
+ "Enemy_Poe_Joelle": {
+  "placed": 1,
+  "areas": {
+   "ForestTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "poe_joelle",
+  "added": "2026-11-16"
+ },
+ "Enemy_Poe_Sharp": {
+  "placed": 2,
+  "areas": {
+   "Graveyard": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "poe_sharp"
+ },
+ "Enemy_ReDead": {
+  "placed": 33,
+  "areas": {
+   "BottomOfTheWell": 3,
+   "Graveyard": 12,
+   "Market": 11,
+   "ShadowTemple": 7
+  },
+  "book": true,
+  "how": "piece",
+  "by": "redead"
+ },
+ "Enemy_ReDead_AlwaysRespawn": {
+  "placed": 4,
+  "areas": {
+   "HyruleField": 4
+  },
+  "book": false,
+  "how": "comes back",
+  "by": "redead"
+ },
+ "Enemy_ReDead_ClimaxOnly": {
+  "placed": 7,
+  "areas": {
+   "GanonCastle": 7
+  },
+  "book": false,
+  "how": "twin",
+  "by": "redead",
+  "why": "Looks the same as Enemy_ReDead and shares its name: only its numbers differ."
+ },
+ "Enemy_Scrub_Business": {
+  "placed": 21,
+  "areas": {
+   "BottomOfTheWell": 1,
+   "DeathMountainCrater": 1,
+   "DodongoCavern": 1,
+   "HyruleField": 5,
+   "InsideJabuJabuBelly": 1,
+   "KokiriForest": 2,
+   "LostWood": 9,
+   "ShadowTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "scrub_business"
+ },
+ "Enemy_Scrub_Business_Leaf": {
+  "placed": 21,
+  "areas": {
+   "BottomOfTheWell": 1,
+   "DeathMountainCrater": 1,
+   "DodongoCavern": 1,
+   "HyruleField": 5,
+   "InsideJabuJabuBelly": 1,
+   "KokiriForest": 2,
+   "LostWood": 9,
+   "ShadowTemple": 1
+  },
+  "book": true,
+  "how": "leaf",
+  "why": "The leaf Enemy_Scrub_Business hides in: part of that scrub."
+ },
+ "Enemy_Scrub_Deku": {
+  "placed": 2,
+  "areas": {
+   "InsideTheDekuTree": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "scrub_deku"
+ },
+ "Enemy_Scrub_Deku_Brothers": {
+  "placed": 9,
+  "areas": {
+   "InsideTheDekuTree": 3,
+   "KokiriForest": 6
+  },
+  "book": false,
+  "how": "twin",
+  "by": "scrub_deku",
+  "why": "Looks the same as Enemy_Scrub_Deku and shares its name: only its numbers differ."
+ },
+ "Enemy_Scrub_Deku_Leaf": {
+  "placed": 12,
+  "areas": {
+   "InsideTheDekuTree": 5,
+   "KokiriForest": 6,
+   "LostWood": 1
+  },
+  "book": true,
+  "how": "leaf",
+  "why": "The leaf Enemy_Scrub_Deku hides in: part of that scrub."
+ },
+ "Enemy_Scrub_ForestStage": {
+  "placed": 18,
+  "areas": {
+   "LostWood": 18
+  },
+  "book": false,
+  "how": "piece",
+  "by": "scrub_forest_stage"
+ },
+ "Enemy_Scrub_ForestStage_Elder": {
+  "placed": 2,
+  "areas": {
+   "LostWood": 2
+  },
+  "book": false,
+  "how": "piece",
+  "by": "scrub_forest_stage_elder",
+  "added": "2026-11-16"
+ },
+ "Enemy_Scrub_ForestStage_Elder_Leaf": {
+  "placed": 2,
+  "areas": {
+   "LostWood": 2
+  },
+  "book": false,
+  "how": "leaf",
+  "why": "The leaf Enemy_Scrub_ForestStage_Elder hides in: part of that scrub."
+ },
+ "Enemy_Scrub_ForestStage_Leaf": {
+  "placed": 18,
+  "areas": {
+   "LostWood": 18
+  },
+  "book": false,
+  "how": "leaf",
+  "why": "The leaf Enemy_Scrub_ForestStage hides in: part of that scrub."
+ },
+ "Enemy_Scrub_Mad": {
+  "placed": 24,
+  "areas": {
+   "HyruleField": 7,
+   "KokiriForest": 5,
+   "SacredForestMeadow": 12
+  },
+  "book": true,
+  "how": "piece",
+  "by": "scrub_mad"
+ },
+ "Enemy_Scrub_Mad_Leaf": {
+  "placed": 24,
+  "areas": {
+   "HyruleField": 7,
+   "KokiriForest": 5,
+   "SacredForestMeadow": 12
+  },
+  "book": true,
+  "how": "leaf",
+  "why": "The leaf Enemy_Scrub_Mad hides in: part of that scrub."
+ },
+ "Enemy_Shabom": {
+  "placed": 4,
+  "areas": {
+   "InsideJabuJabuBelly": 4
+  },
+  "book": true,
+  "how": "piece",
+  "by": "shabom"
+ },
+ "Enemy_Shabom_AlwaysRespawn": {
+  "placed": 9,
+  "areas": {
+   "InsideJabuJabuBelly": 9
+  },
+  "book": false,
+  "how": "comes back",
+  "by": "shabom"
+ },
+ "Enemy_ShellBlade": {
+  "placed": 12,
+  "areas": {
+   "GerudoTrainingGround": 2,
+   "WaterTemple": 10
+  },
+  "book": true,
+  "how": "piece",
+  "by": "shellblade"
+ },
+ "Enemy_SkullKid": {
+  "placed": 3,
+  "areas": {
+   "LostWood": 3
+  },
+  "book": true,
+  "how": "piece",
+  "by": "skull_kid"
+ },
+ "Enemy_Skulltula": {
+  "placed": 34,
+  "areas": {
+   "BottomOfTheWell": 4,
+   "ForestTemple": 5,
+   "GerudoFortress": 1,
+   "HyruleField": 4,
+   "InsideTheDekuTree": 7,
+   "KokiriForest": 6,
+   "ShadowTemple": 5,
+   "ZoraFountain": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "skulltula"
+ },
+ "Enemy_Skulltula_Gold": {
+  "placed": 114,
+  "areas": {
+   "BottomOfTheWell": 3,
+   "DeathMountainCrater": 2,
+   "DeathMountainTrail": 5,
+   "DesertColossus": 5,
+   "DodongoCavern": 5,
+   "FireTemple": 5,
+   "ForestTemple": 5,
+   "GanonCastle": 1,
+   "GerudoFortress": 2,
+   "GerudoValley": 4,
+   "GoronCity": 2,
+   "Graveyard": 3,
+   "HountedWasteland": 2,
+   "HyruleCastle": 2,
+   "HyruleField": 16,
+   "IceCavern": 3,
+   "InsideJabuJabuBelly": 4,
+   "InsideTheDekuTree": 4,
+   "KakarikoVillage": 7,
+   "KokiriForest": 3,
+   "LostWood": 4,
+   "Market": 1,
+   "SacredForestMeadow": 1,
+   "ShadowTemple": 5,
+   "SpiritTemple": 5,
+   "WaterTemple": 5,
+   "ZoraDomain": 2,
+   "ZoraFountain": 4,
+   "ZoraRiver": 4
+  },
+  "book": true,
+  "how": "piece",
+  "by": "skulltula_gold"
+ },
+ "Enemy_Skulltula_Truth": {
+  "placed": 9,
+  "areas": {
+   "InsideGanonCastle": 1,
+   "ZoraFountain": 8
+  },
+  "book": false,
+  "how": "option",
+  "by": "skulltula"
+ },
+ "Enemy_Skullwalltula": {
+  "placed": 32,
+  "areas": {
+   "DeathMountainTrail": 6,
+   "DesertColossus": 10,
+   "DodongoCavern": 1,
+   "ForestTemple": 3,
+   "HyruleCastle": 2,
+   "HyruleField": 2,
+   "InsideTheDekuTree": 4,
+   "SpiritTemple": 4
+  },
+  "book": true,
+  "how": "piece",
+  "by": "skullwalltula"
+ },
+ "Enemy_Spike": {
+  "placed": 8,
+  "areas": {
+   "WaterTemple": 8
+  },
+  "book": true,
+  "how": "piece",
+  "by": "tr_spike_ball"
+ },
+ "Enemy_Stalchild": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "piece",
+  "by": "stalchild",
+  "added": "2026-11-16"
+ },
+ "Enemy_Stalchild_Big": {
+  "placed": 0,
+  "areas": {},
+  "book": true,
+  "how": "piece",
+  "by": "stalchild_big",
+  "added": "2026-11-16"
+ },
+ "Enemy_Stalfos": {
+  "placed": 9,
+  "areas": {
+   "GerudoTrainingGround": 4,
+   "InsideGanonCastle": 2,
+   "ShadowTemple": 3
+  },
+  "book": true,
+  "how": "piece",
+  "by": "stalfos"
+ },
+ "Enemy_Stalfos_AlwaysRespawn": {
+  "placed": 2,
+  "areas": {
+   "GanonCastle": 2
+  },
+  "book": false,
+  "how": "comes back",
+  "by": "stalfos"
+ },
+ "Enemy_Stalfos_ForChild": {
+  "placed": 1,
+  "areas": {
+   "SpiritTemple": 1
+  },
+  "book": false,
+  "how": "option",
+  "by": "stalfos"
+ },
+ "Enemy_Stalfos_Haribote": {
+  "placed": 3,
+  "areas": {
+   "GanonCastle": 3
+  },
+  "book": false,
+  "how": "dummy",
+  "why": "A dummy figure (the game's word: Haribote), with no name of its own."
+ },
+ "Enemy_Stalfos_Weak": {
+  "placed": 5,
+  "areas": {
+   "ForestTemple": 5
+  },
+  "book": true,
+  "how": "option",
+  "by": "stalfos"
+ },
+ "Enemy_Stinger": {
+  "placed": 8,
+  "areas": {
+   "InsideJabuJabuBelly": 8
+  },
+  "book": true,
+  "how": "piece",
+  "by": "stinger"
+ },
+ "Enemy_Stinger_UnderWater": {
+  "placed": 9,
+  "areas": {
+   "WaterTemple": 9
+  },
+  "book": false,
+  "how": "option",
+  "by": "stinger"
+ },
+ "Enemy_Tailpasaran": {
+  "placed": 5,
+  "areas": {
+   "InsideJabuJabuBelly": 5
+  },
+  "book": true,
+  "how": "piece",
+  "by": "tailpasaran"
+ },
+ "Enemy_Tektite_Blue": {
+  "placed": 77,
+  "areas": {
+   "HyruleField": 50,
+   "WaterTemple": 22,
+   "ZoraFountain": 1,
+   "ZoraRiver": 4
+  },
+  "book": true,
+  "how": "piece",
+  "by": "tektite_blue"
+ },
+ "Enemy_Tektite_Red": {
+  "placed": 15,
+  "areas": {
+   "DeathMountainTrail": 12,
+   "HyruleField": 3
+  },
+  "book": true,
+  "how": "piece",
+  "by": "tektite_red"
+ },
+ "Enemy_Tentacle_Blue": {
+  "placed": 1,
+  "areas": {
+   "InsideJabuJabuBelly": 1
+  },
+  "book": false,
+  "how": "piece",
+  "by": "tentacle_blue",
+  "added": "2026-11-16"
+ },
+ "Enemy_Tentacle_Green": {
+  "placed": 1,
+  "areas": {
+   "InsideJabuJabuBelly": 1
+  },
+  "book": false,
+  "how": "piece",
+  "by": "tentacle"
+ },
+ "Enemy_Tentacle_Red": {
+  "placed": 1,
+  "areas": {
+   "InsideJabuJabuBelly": 1
+  },
+  "book": false,
+  "how": "piece",
+  "by": "tentacle_red",
+  "added": "2026-11-16"
+ },
+ "Enemy_TorchSlug": {
+  "placed": 22,
+  "areas": {
+   "FireTemple": 13,
+   "GerudoTrainingGround": 2,
+   "InsideGanonCastle": 3,
+   "SpiritTemple": 4
+  },
+  "book": true,
+  "how": "piece",
+  "by": "torchslug"
+ },
+ "Enemy_TrickyDoor": {
+  "placed": 3,
+  "areas": {
+   "FireTemple": 3
+  },
+  "book": true,
+  "how": "piece",
+  "by": "trap_door"
+ },
+ "Enemy_TrickyDoor_SpiritTemple": {
+  "placed": 7,
+  "areas": {
+   "GerudoTrainingGround": 1,
+   "SpiritTemple": 6
+  },
+  "book": true,
+  "how": "piece",
+  "by": "tricky_door_spirit_temple",
+  "added": "2026-11-16"
+ },
+ "Enemy_Wallmaster": {
+  "placed": 11,
+  "areas": {
+   "BottomOfTheWell": 1,
+   "ForestTemple": 3,
+   "InsideGanonCastle": 4,
+   "ShadowTemple": 1,
+   "SpiritTemple": 2
+  },
+  "book": true,
+  "how": "piece",
+  "by": "wallmaster"
+ },
+ "Enemy_Wolfos": {
+  "placed": 16,
+  "areas": {
+   "ForestTemple": 4,
+   "GerudoTrainingGround": 4,
+   "InsideGanonCastle": 2,
+   "SacredForestMeadow": 5,
+   "SpiritTemple": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "wolfos"
+ },
+ "Enemy_Wolfos_White": {
+  "placed": 5,
+  "areas": {
+   "GerudoTrainingGround": 4,
+   "IceCavern": 1
+  },
+  "book": true,
+  "how": "piece",
+  "by": "wolfos_white"
+ }
+}
