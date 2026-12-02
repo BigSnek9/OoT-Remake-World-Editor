@@ -873,7 +873,7 @@ export function installTools(editor, changes) {
   // the game's words in one place: find a line, see the conversation it belongs to, change it (words.js, oot/words.py; a design decision, 2026-11-15)
   changes.wordsPanel = installWords(editor, changes);
   // a cutscene as a track strip under the 3D view: shots from the view, words, Link, people, sound, screen side by side (cutstudio.js, oot/cutstudio.py; a design decision, 2026-11-23)
-  changes.cutStudioPanel = installCutStudio(editor, changes);
+  changes.cutStudioPanel = hasFeature("cutscenes") ? installCutStudio(editor, changes) : null;      // (left out of a release until it has been tried in the game: features.js)
   // (the old Wiring panel, wiring.js, is not put in any more: a design decision, 2026-11-15. The Logic panel below is the one place)
   // every wire of the area as short stories, "When … then …", in a panel beside the 3D view (story.js; a design decision, 2026-11-25: rules read as stories, not nodes). It took the place of the node graph (graph.js, 2026-11-15 to 2026-11-25); `changes.graph` is still its name for the panels that open it
   changes.graph = installStory(editor, changes, { backend: triggerCard.backend, wireCard, outlines: grabber.outlines });

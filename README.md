@@ -138,8 +138,6 @@ There's a Lines and Chart switch at the top right. Chart shows the same talk as 
 
 **Your own people.** Place someone from the People tab in Objects and they show up under Your people. Open them and you build their talk as a flowchart: speech boxes, questions with 2 to 4 answers, branches that depend on a flag (one of the game's or one you name yourself), giving Link an item, an animation on each box, and different talks for later in the story.
 
-The Cutscenes tab is a small cutscene builder, with lanes for the camera, words, Link, people and sound. It builds, but I haven't seen one play in the game yet.
-
 ## <img src="docs/icons/logic.svg" width="24" align="absmiddle"> Logic
 
 The Logic system lets you set up rules: when something happens, what follows and when. A switch is pressed, so a gate opens. You can have it spawning chests or enemies, opening doors, teleporting Link, playing SFX and chaining camera sequences (like the ones that show you a gate unlocking or a chest spawning somewhere), and I keep adding more.
@@ -211,7 +209,6 @@ The main ones right now:
 - 🧪 Small Key locks and Boss locks on doors you place
 - 🧪 Load Zones, Light Zones and Kill Boxes
 - 🧪 Steps you add to the game's own conversations
-- 🧪 The Cutscenes tab in Dialogue
 - 🧪 Shop shelves with your own prices
 - 🧪 Whole dungeon rooms. They place, but a lot of them don't work properly yet
 - 🧪 Some bosses. Gohma, King Dodongo, Phantom Ganon, Morpha, Bongo Bongo, the Iron Knuckles and Twinrova's second phase haven't been seen fighting properly yet

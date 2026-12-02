@@ -3,7 +3,7 @@
 //
 // Brain is off for v1 (2026-12-01: "hide the brain feature for now"). To see it again: add ?feature=brain to the editor's address (several: a comma
 // between), or set DEFAULTS.brain to true to bring it back for everyone. The test page turns every part on (tests.html: window.ZM_FEATURES).
-const DEFAULTS = { brain: false };
+const DEFAULTS = { brain: false, cutscenes: false };      // (cutscenes: Dialogue's Cutscenes tab and its studio, never tried in the game: off since 2026-12-02)
 
 function asked() {
   const on = new Set();

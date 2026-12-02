@@ -719,7 +719,7 @@ export function installWords(editor, changes, { api = null } = {}) {
       onclick: () => { const again = tab === id && !sideShut; tab = id; editing = null; if (again) setSide(false); else if (sideShut) setSide(true); else paint(); } },
       label, num ? h("span.wd-n", String(num)) : null);
     return h("div.wd-tabs", { role: "tablist" }, tb("find", "words-find", "Find"), tb("mine", "words-mine", "Your people", people().length), tb("changes", "words-changes", "Your changes", n),
-      changes.cutStudio ? tb("cuts", "words-cuts", "Cutscenes", cuts().length) : null);
+      changes.cutStudio && changes.cutStudioPanel ? tb("cuts", "words-cuts", "Cutscenes", cuts().length) : null);      // (no tab while the studio is left out: features.js)
   }
   function paintBar() {
     const x = h("button.z-btn.quiet.sm.dgs-x", { type: "button", "data-k": "words-close", title: "Close", "aria-label": "Close" }, ico("x"));
