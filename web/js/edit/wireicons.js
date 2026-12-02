@@ -71,6 +71,7 @@ export const PATH = {
   fit: "M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3",
   bin: "M2.8 4.5h10.4M6.3 4.5V2.8h3.4v1.7M4.3 4.5l.7 8.9h6l.7-8.9M6.9 7v4.2M9.1 7v4.2",      // (Delete: a bin with its lid)
   plus: "M8 3.5v9M3.5 8h9",
+  copy: "M6 6h7.5v7.5H6zM3.5 10V3.5H10",      // (Same for others: a step copied onto more objects, story.js)
   chevron: "M6 3.5 10.5 8 6 12.5",
   bars: "M3 2.5v11M6.3 2.5v11M9.7 2.5v11M13 2.5v11M2 13.5h12",   // (Seal Bars: upright bars on a sill)
   arrow: "M2.5 8h10M9 4.5 12.5 8 9 11.5",
@@ -121,10 +122,14 @@ export const fxOf = (then) => FX[then] || { label: "Change", icon: "arrow" };
 export const DID = { switch: (type) => (/SwitchHit|EyeSwitch/.test(type || "") ? "hit" : "pressed"), torch: () => "lit", enemies: () => "defeated", chest: () => "opened", near: () => "entered", broken: () => "broken", struck: () => "hit", song: () => "played", door: () => "opened", foe_hit: () => "hit", foe_hurt: () => "hurt", foe_stun: () => "stunned", foe_low: () => "low on health", foe_by: () => "hit by its attack", foe_aware: () => "aware of Link", foe_calm: () => "calm again", foe_guard: () => "blocking", foe_react: () => "reacting", load: () => "entered the area" };
 export const didOf = (when, type) => (DID[when] || (() => "set off"))(type);
 export const COLOR = { on: "#46c2d3", off: "#ef8f5f" };
-// what can set a thing off, by kind: its heading and its colour (the When lists, the Encounter tab's causes)
-export const WHEN_KINDS = { load: ["Link", "#a98bf0"], talk: ["People", "#e8c84a"], flag: ["Flags", "#3fc1b0"], check: ["Link's state", "#a98bf0"], near: ["Trigger boxes", "#7db7ff"], switch: ["Switches", "#f0c95a"], torch: ["Torches", "#ef8f5f"], chest: ["Chests", "#86d3a0"], enemies: ["Enemies", "#f07c7c"], broken: ["Breakables", "#a7b3c4"], struck: ["Hit Boxes", "#ff7ad9"], song: ["Song Spots", "#e3e9f5"], door: ["Doors", "#56cfe0"],
-  foe_hit: ["Enemy hit", "#f07c7c"], foe_hurt: ["Enemy hurt", "#f07c7c"], foe_stun: ["Enemy stunned", "#f07c7c"], foe_low: ["Enemy low health", "#f07c7c"], foe_by: ["Enemy hit by", "#f07c7c"],
-  foe_aware: ["Enemy notices", "#f07c7c"], foe_calm: ["Enemy gives up", "#f07c7c"], foe_guard: ["Enemy blocks", "#f07c7c"], foe_react: ["Enemy reacts", "#f07c7c"] };
+// what can set a thing off, by kind: its heading and its colour (the When lists, the Encounter tab's causes, the Logic page, the wires in 3D). ONE COLOUR PER KIND
+// EVERYWHERE (a design decision, 2026-12-02): the Toolbox's own (style.css --k-*: a switch and a torch the switches', a chest treasure's, a Trigger Box, a Hit Box and a
+// Song Spot the logic boxes', a breakable the props'); the kinds with no object: Link and his state violet, a talk Dialogue's yellow, a flag Logic's teal
+export const K = { enemies: "#ef7672", switches: "#f0b452", logic: "#a898ff", doors: "#56cfe0", platforms: "#5fc9a0", climbing: "#74a7ff", hazards: "#ff8f55", treasure: "#e2b750",
+  props: "#9aa3b2", plants: "#7fcf6c", buildings: "#cfa57f", structures: "#b9ae9d", cliffs: "#a3968a", people: "#f47c9b", link: "#a98bf0", talk: "#e8c84a", flags: "#3fc1b0" };
+export const WHEN_KINDS = { load: ["Link", K.link], talk: ["People", K.talk], flag: ["Flags", K.flags], check: ["Link's state", K.link], near: ["Trigger boxes", K.logic], switch: ["Switches", K.switches], torch: ["Torches", K.switches], chest: ["Chests", K.treasure], enemies: ["Enemies", K.enemies], broken: ["Breakables", K.props], struck: ["Hit Boxes", K.logic], song: ["Song Spots", K.logic], door: ["Doors", K.doors],
+  foe_hit: ["Enemy hit", K.enemies], foe_hurt: ["Enemy hurt", K.enemies], foe_stun: ["Enemy stunned", K.enemies], foe_low: ["Enemy low health", K.enemies], foe_by: ["Enemy hit by", K.enemies],
+  foe_aware: ["Enemy notices", K.enemies], foe_calm: ["Enemy gives up", K.enemies], foe_guard: ["Enemy blocks", K.enemies], foe_react: ["Enemy reacts", K.enemies] };
 // the enemy Triggers (oot/enemywhen.py KINDS, the same order): a Stalfos's own When stays "defeated", these are picked in the Logic graph
 export const ENEMY_WHENS = ["foe_hit", "foe_hurt", "foe_stun", "foe_low", "foe_by", "foe_aware", "foe_calm", "foe_guard", "foe_react"];
 // what an enemy can be told (oot/enemywhen.py ORDERS, the same order); NUM: the ones with an amount of its own life

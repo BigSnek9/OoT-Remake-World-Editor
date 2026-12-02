@@ -21,25 +21,28 @@
 // by beaten enemies is ALL, else ANY [program]) and so are ONE When: "When A or B is defeated". Every slot whose When is the same is a row of the same story,
 // and so is a cutscene whose When (with its more Triggers, then.also, joined by then.join) is the same. Two wires A, B joined ANY and one wire waiting for
 // [A, B] with needs ANY are the same When (normWhen), so they are one story.
+// SINCE 2026-12-02 (a design decision: a rule is a real thing, and it stays put) the stories the page shows are the RULES kept in the mod (logicrules.js,
+// buildRules): a rule's own When is the triggers its steps share; a step may carry causes of its own ("also when"); grouping by equal Whens (above) only makes
+// the first rules of a map kept before that day, once, and nothing regroups after.
 // A ROW is what happens and when: its time is the slot's then.wait; a row whose object a cutscene's shot looks at or acts on waits for that shot (oot/signals.py
 // 1b: the shot's arrival plus its own wait, for a wire whose When is one of the cutscene's, oot/signals.py when_id [program]); rows that do the same thing at the
 // same time with the same options are one row with several objects.
-// NESTING: a story sits under the row that makes its object there (an enemy that appears, then is defeated; a chest that appears, then is opened; a Trigger Box
-// that appears, then is entered; a torch lit, then lit; a door unlocked, then gone through, which counts last), never in a ring (the door that locks behind
-// Link and is unlocked by the chest stays at the top). The rest are at the top, in the order they were made.
+// FOLLOW-ONS: a rule whose trigger waits for what another rule's step makes (an enemy that appears, then is defeated; a chest that appears, then is opened; a
+// Trigger Box that appears, then is entered; a torch lit, then lit; a door unlocked, then gone through, which counts last) is a rule of its own, linked from that
+// step and listed under that rule, never drawn inside its timeline (buildStories, kept for the tests of the old grouping, still nests them).
 // A DRAFT is a When with nothing after it yet: kept in this browser per area (zm.story.<mod>.<area>) until its first Then makes it a story.
 //
 // EDITS are the store's own calls, the ones the graph made, so a mod reads, builds and plays as before: a Then is B.wireCheck / B.wire (triggers.js; with the
 // When's kind, so an enemy's "hit" is kept as hit) per source, or changes.wireInto for a When with no object (Link enters the area, a talk, a flag), then
 // changes.slotNeeds for the join; a time is changes.slotWait; tags are slotStays / slotLatch / slotCamera / slotScene; a cutscene is changes.cutscene; taking a
 // source or a row away is changes.unwire / unwireLoad. Every edit is one undo step (changes.gesture).
-// THE 3D VIEW: an object is a chip. Hover outlines it in the view; a click selects it and flies there; Pick in 3D takes the next object clicked. Picking an object
-// in the view shows the stories that use it (Show all shows them all again).
+// THE 3D VIEW: an object is a chip in its kind's colour. Hover outlines it in the view; on the Logic page a click opens its sheet (everything it does), in the
+// window it selects it and flies there; Pick in 3D takes the next object clicked (Ctrl+click: several). Picking an object in the view shows the rules that use it.
 //   installStory(editor, changes, {backend, wireCard?, outlines?}) → {open, close, toggle, isOpen, popped, popOut(on), focusPiece(hash), model(), el, ownsKeys,
 //     pickIn3D(say, accept, done), dispose}   (mounted as changes.graph, tools.js: the name the other panels already call)
 import { h } from "./dom.js";
 import { makeWindow } from "../win.js";
-import { wiEl, fxOf, didOf, WHEN_KINDS, ENEMY_WHENS, ENEMY_ORDERS, ORDER_NUM as FOE_NUM, FOE_DETAIL, CHANNEL_THEN, CHANNEL, channelSay } from "./wireicons.js";
+import { wiEl, fxOf, didOf, WHEN_KINDS, K, ENEMY_WHENS, ENEMY_ORDERS, ORDER_NUM as FOE_NUM, FOE_DETAIL, CHANNEL_THEN, CHANNEL, channelSay } from "./wireicons.js";
 import { PCT, AMOUNT, BY, REACTS, ORDERS as FOE_ORDERS, pctOf, pctFlag, foeDid, orderSay as foeOrderSay, plural } from "./foewords.js";
 import { SOUNDS, MUSIC, LIMITS, MAX_STEPS, MAX_ACTS, isAct, actSay, RUPEES, HEAL, SHAKES, RUMBLES, LONG_RUMBLES, RUMBLE_LEN, WEATHERS } from "./cutsteps.js";
 import { parseCheck, checkSay, withCount, checkMenu, COUNTS } from "./checks.js";
@@ -49,12 +52,13 @@ import { slotOfThen, WAIT, CAMERA_LEAD } from "./changes.js";
 import { pieceName, shownName } from "./labels.js";
 import { AGE, ageMark } from "./age.js";
 import { helpMark } from "../tips.js";
+import { termOf, termKey, normWhen, whenKey, slotJoin, effectsOf, fxKey, firstRules, ruleWhen, keptTerms, MAKES as RULE_MAKES } from "./logicrules.js";
 
 // ---- the model: pure, no DOM (tests call it) ------------------------------------------------------------------------------------------------------
 export const NO_PIECE = new Set(["load", "talk", "flag", "check"]);
 // what a Then makes that a When then waits for: an enemy that appears is defeated (or hit, hurt …), a chest is opened, a Trigger Box is entered, a torch is lit,
 // a door unlocked is gone through. A door counts last: it may be gone through before (it starts unlocked, or another wire unlocks it)
-export const MAKES = { enemy_appear: ["enemies", ...ENEMY_WHENS], chest_appear: ["chest"], box_on: ["near"], torch_light: ["torch"], door_unlock: ["door"] };
+export const MAKES = RULE_MAKES;
 const WEAK = new Set(["door_unlock"]);
 // what can wait (then.wait, oot/trigger.py WAIT) and what a shot can time (a cutscene's acts, oot/cutscene.py): the graph's Wait and Focus nodes' lists
 export const WAIT_OK = new Set(["gate_open", "enemy_appear", "firewall_on", "firewall_off", "seal_on", "seal_off", "rupeegate_on", "ladder_fall", "ladder_up", "log_fall", "torch_light", "torch_out", "box_off", "rupeegate_off", "platform_stop", "chest_disappear",
@@ -72,30 +76,11 @@ const ORDERS = { ...FOE_ORDERS, [CHANNEL_THEN]: { say: "leads to TP Channel {n}"
 const orderSay = (kind, amount = null, many = false) => (kind === CHANNEL_THEN ? channelSay(amount, many) : foeOrderSay(kind, amount, many));
 const AMT = (then) => (then === CHANNEL_THEN ? CHANNEL : AMOUNT);      // (the number's range: a channel, else an enemy's amount)
 
-// one When as the store keeps it → {kind, on (scene hashes, no repeats), needs ("all" | "any", only with 2 or more), who, flag, not}
-export function termOf(w) {
-  const on = [...new Set((w && Array.isArray(w.on) ? w.on : []).map(String))];
-  return { kind: w.kind, on, needs: on.length > 1 && w.needs === "any" ? "any" : "all", who: w.who || null, flag: w.flag || null, not: !!w.not };
-}
-export const termKey = (t) => `${t.kind}|${[...t.on].sort().join(",")}|${t.on.length > 1 ? t.needs : ""}|${t.who || ""}|${t.flag || ""}|${t.not ? "!" : ""}`;
+// one When as the store keeps it → {kind, on (scene hashes, no repeats), needs ("all" | "any", only with 2 or more), who, flag, not}; several joined ALL / ANY (normWhen,
+// whenKey); how the wires into one slot join (slotJoin, oot/multi.py slot_needs [program]): logicrules.js, the rules' own module (the store keeps the rules with them)
+export { termOf, termKey, normWhen, whenKey, slotJoin };
 // (what tells two wires' Whens apart for a cutscene's shots: oot/signals.py when_id, no needs)
 export const leadKey = (t) => `${t.kind}|${[...t.on].sort().join(",")}|${t.who || ""}|${t.flag || ""}|${t.not ? "!" : ""}`;
-// several Whens joined ALL / ANY, one story: a When waiting for several objects of one kind with the story's own join is the same as one wire per object
-export function normWhen(terms, join) {
-  const J0 = terms.length > 1 ? (join === "any" ? "any" : "all") : terms.length && terms[0].on.length > 1 ? terms[0].needs : "all";
-  const out = [], seen = new Set();
-  for (const t of terms) {
-    const parts = t.on.length > 1 && (terms.length === 1 || t.needs === J0) ? t.on.map((x) => ({ ...t, on: [x], needs: "all" })) : [t];
-    for (const p of parts) { const k = termKey(p); if (!seen.has(k)) { seen.add(k); out.push(p); } }
-  }
-  return { terms: out, join: out.length > 1 ? J0 : "all" };
-}
-export const whenKey = (w) => (w.terms.length > 1 ? `${w.join}:` : "") + w.terms.map(termKey).sort().join(" ; ");
-// how the wires into one slot join (oot/multi.py slot_needs [program])
-export function slotJoin(then, wires) {
-  for (const c of wires) if (c.then && c.then.needs) return c.then.needs;
-  return slotOfThen(then) === "off" && wires.length && wires.every((c) => c.when.kind === "enemies") ? "all" : "any";
-}
 // a cutscene's shots: when each arrives, seconds from its start (oot/cutscene.py timeline), and the objects each leads (its look and acts: leads)
 export function shotTimes(steps) {
   let t = 0;
@@ -124,6 +109,7 @@ const leadWait = (steps) => { let t = 0; for (const st of steps) { if (!("wait" 
 //   {list (every story, in the order made), roots (the ones at the top: drafts first), byKey}
 //   a story: {key, when: {terms, join}, at, draft, rows, parent: {story, row} | null}
 //   a row: {type: "slot" | "cut" | "sound" | "studio", t (seconds from the When), kids (stories under it), items}; a slot row: {then, targets, wait, lead, opts …}
+// (the old grouping, worked out on every paint: kept for the tests of what a mod from before reads as. The page reads buildRules)
 export function buildStories(trigs, drafts = []) {
   const byKey = new Map();
   const storyFor = (when, at) => {
@@ -133,60 +119,13 @@ export function buildStories(trigs, drafts = []) {
     else if (at < s.at) s.at = at;
     return s;
   };
-  const slots = new Map(), cuts = [];
-  trigs.forEach((c, i) => {
-    if (!c || !c.when || !c.then) return;
-    if (c.then.kind === "cutscene") { cuts.push({ c, at: i }); return; }
-    if (!c.then.target) return;
-    const amt = ORDER_SET.has(c.then.kind) && c.then.amount ? c.then.amount : null;
-    const k = `${c.then.target}\u0001${c.then.kind}${amt ? `\u0001${amt}` : ""}`;
-    let s = slots.get(k);
-    if (!s) slots.set(k, (s = { target: String(c.then.target), then: c.then.kind, amount: amt, wires: [], at: i }));
-    s.wires.push(c);
-  });
-  const leads = [];      // [{keys (leadKey of its Whens), leads: Map(object → {at, shot}), id}]
-  for (const { c, at } of cuts) {
-    const t0 = termOf(c.when), also = (Array.isArray(c.then.also) ? c.then.also : []).map(termOf);
-    const st = storyFor(normWhen([t0, ...also], c.then.join === "any" ? "any" : "all"), at);
-    const steps = Array.isArray(c.then.steps) ? c.then.steps : [];
-    if (c.then.studio) { st.items.push({ type: "studio", id: c.id, at, repeat: !!c.then.repeat, load: c.when.kind === "load" }); continue; }
-    const sound = isSoundOnly(steps);
-    st.items.push({ type: sound ? "sound" : "cut", id: c.id, at, steps, repeat: !!c.then.repeat, load: c.when.kind === "load" });
-    if (!sound) leads.push({ keys: new Set([t0, ...also].map(leadKey)), leads: leadsOf(steps), id: c.id });
-  }
-  for (const s of slots.values()) {
-    const st = storyFor(normWhen(s.wires.map((w) => termOf(w.when)), slotJoin(s.then, s.wires)), s.at), f = s.wires[0].then;
-    let lead = null;
-    if (FOCUS_OK.has(s.then)) for (const L of leads) {
-      const x = L.leads.get(s.target);
-      if (x && s.wires.some((w) => L.keys.has(leadKey(termOf(w.when)))) && (!lead || x.at < lead.at)) lead = { at: x.at, shot: x.shot, cut: L.id };
-    }
-    st.items.push({ type: "slot", target: s.target, then: s.then, at: s.at, n: s.wires.length, wait: f.wait || 0, remember: f.remember || null,
-      stays: f.stays || (f.latch === "resets" ? "resets" : null), camera: !!f.camera, cameraLead: f.camera_lead === undefined ? null : f.camera_lead,
-      scene: f.scene !== false, how: f.how || null, lead, amount: s.amount });
-  }
+  for (const it of itemsOf(trigs)) storyFor(it.when, it.at).items.push(it);
   drafts.forEach((d, i) => {
     if (!d || !d.when || !Array.isArray(d.when.terms) || !d.when.terms.length) return;
     const st = storyFor(normWhen(d.when.terms.map((t) => ({ ...termOf(t), needs: t.needs === "any" ? "any" : "all" })), d.when.join), Infinity);
     if (!st.items.length) { st.draft = true; st.dn = i; }
   });
-  const ORDER = { cut: 0, sound: 1, studio: 2, slot: 3 };
-  for (const st of byKey.values()) {
-    const rows = [], merge = new Map();
-    for (const it of st.items) {
-      const t = it.type === "slot" ? Math.round(((it.lead ? it.lead.at : 0) + it.wait) * 100) / 100 : it.type === "sound" ? leadWait(it.steps) : 0;
-      if (it.type !== "slot") { rows.push({ type: it.type, t, at: it.at, items: [it], kids: [], id: it.id, steps: it.steps || null, repeat: it.repeat, load: it.load }); continue; }
-      const sig = [t, it.then, it.wait, it.lead ? `${it.lead.cut}:${it.lead.at}` : "", it.remember, it.stays, it.camera, it.cameraLead, it.scene, it.how, it.amount].join("|");
-      const r = merge.get(sig);
-      if (r) { r.targets.push(it.target); r.items.push(it); continue; }
-      const row = { type: "slot", t, at: it.at, then: it.then, wait: it.wait, lead: it.lead, remember: it.remember, stays: it.stays, camera: it.camera,
-        cameraLead: it.cameraLead, scene: it.scene, how: it.how, amount: it.amount, targets: [it.target], items: [it], kids: [] };
-      merge.set(sig, row);
-      rows.push(row);
-    }
-    rows.sort((a, b) => a.t - b.t || ORDER[a.type] - ORDER[b.type] || a.at - b.at);
-    st.rows = rows;
-  }
+  for (const st of byKey.values()) st.rows = rowsOf(st.items);
   const byAt = (a, b) => (a.draft || b.draft ? (b.draft - a.draft) || a.dn - b.dn : a.at - b.at || (a.key < b.key ? -1 : 1));      // (drafts: in the order kept)
   const list = [...byKey.values()].sort(byAt);
   // under the row that makes its object: the strong makers first, then a door's unlock; never in a ring
@@ -210,11 +149,156 @@ export function buildStories(trigs, drafts = []) {
   const roots = list.filter((s) => !s.parent).sort(byAt);
   return { list, roots, byKey };
 }
+
+// THE RULES (a design decision, 2026-12-02: a rule is a real thing, kept in the mod, logicrules.js; follow-ons are rules of their own, linked, never nested in a
+// timeline): the stories of a map from its trigger changes, its rules as kept (changes.logicRules: [{id, name?, when, join?, fx}], null: the first ones worked out
+// from the wires, as a mod from before reads) and this browser's drafts ([{when}]): {list (drafts first, then every rule in its kept order), roots (the same: nothing
+// is hidden under another), byKey}
+//   a story: {key (the rule's id; a draft's: its When's key), id, name, when (the rule's own triggers, the ones its steps share), at, draft, kept, rows, parent: null,
+//     follows: {story, row} | null (the earlier rule whose step makes the object its trigger waits for: the list hangs it under that one), from: [{story, row}]}
+//   a row: as buildStories', and its steps' own causes: extra (triggers of its effect beyond the rule's: "also when" with join "any", "only if also" with "all"),
+//     missing (the rule's triggers its effect lacks: a problem at the spot), join (the effect's own), leads (the rules that start from what it makes)
+export function buildRules(trigs, drafts = [], rules = null) {
+  const R = Array.isArray(rules) ? rules : firstRules(trigs);
+  const items = new Map();
+  for (const it of itemsOf(trigs)) items.set(it.fx, it);
+  const list = [], byKey = new Map(), wkOf = new Map();
+  R.forEach((r, i) => {
+    if (!r || typeof r.id !== "string" || byKey.has(r.id)) return;
+    const own = ruleWhen(r), ownKeys = new Set(own.terms.map(termKey));
+    const mine = [];
+    for (const f of Array.isArray(r.fx) ? r.fx : []) {
+      if (!f || (typeof f.c !== "string" && typeof f.t !== "string")) continue;
+      const it = items.get(fxKey(f));
+      if (!it) continue;
+      items.delete(fxKey(f));      // (an effect in one rule only: the first that keeps it)
+      const effKeys = new Set(it.when.terms.map(termKey));
+      mine.push({ ...it, extra: it.when.terms.filter((t) => !ownKeys.has(termKey(t))), missing: own.terms.filter((t) => !effKeys.has(termKey(t))), join: it.when.join });
+    }
+    const st = { key: r.id, id: r.id, name: typeof r.name === "string" && r.name ? r.name : null, when: own, at: i, draft: !mine.length, kept: true, items: mine, rows: [], parent: null, follows: null, from: [] };
+    st.rows = rowsOf(mine);
+    byKey.set(st.key, st);
+    list.push(st);
+    if (!wkOf.has(whenKey(own))) wkOf.set(whenKey(own), st);
+  });
+  // (an effect no rule keeps: a rule of its own, as the store will keep it on its next edit; logicrules.js keepRules does the same)
+  for (const it of items.values()) {
+    const k = whenKey(it.when), st0 = wkOf.get(k);
+    const x = { ...it, extra: [], missing: [], join: it.when.join };
+    if (st0) { st0.items.push(x); st0.rows = rowsOf(st0.items); st0.draft = false; continue; }
+    const id = `r${1 + Math.max(0, ...list.map((s) => (/^r(\d+)$/.test(s.id) ? +s.id.slice(1) : 0)))}`;
+    const st = { key: id, id, name: null, when: it.when, at: list.length, draft: false, kept: true, items: [x], rows: rowsOf([x]), parent: null, follows: null, from: [] };
+    byKey.set(id, st); list.push(st); wkOf.set(k, st);
+  }
+  // this browser's drafts: a When with nothing yet. One whose When is a rule's own is that rule
+  const ds = [];
+  drafts.forEach((d, i) => {
+    if (!d || !d.when || !Array.isArray(d.when.terms) || !d.when.terms.length) return;
+    const when = normWhen(d.when.terms.map((t) => ({ ...termOf(t), needs: t.needs === "any" ? "any" : "all" })), d.when.join), key = whenKey(when);
+    if (wkOf.has(key) || byKey.has(key)) return;
+    const st = { key, id: null, name: null, when, at: -1, draft: true, kept: false, dn: i, after: d.after || null, items: [], rows: [], parent: null, follows: null, from: [] };
+    byKey.set(key, st); ds.push(st);
+  });
+  // follow-ons: a rule whose trigger waits for what a step of another rule makes is linked to it (row.leads, st.from); the earlier such rule is the one the list
+  // hangs it under (st.follows: the strong makers first, a door's unlock last)
+  const makers = new Map();
+  for (const st of list) st.rows.forEach((r, ri) => {
+    r.leads = [];
+    const ks = r.type === "slot" ? MAKES[r.then] : null;
+    if (!ks) return;
+    for (const x of r.targets) { let m = makers.get(x); if (!m) makers.set(x, (m = [])); m.push({ st, ri, kinds: ks, weak: WEAK.has(r.then) }); }
+  });
+  const all = [...ds, ...list];
+  for (const st of all) {
+    const seen = new Set();
+    let best = null;
+    for (const t of st.when.terms) for (const x of t.on) for (const m of makers.get(x) || []) {
+      if (m.st === st || !m.kinds.includes(t.kind) || seen.has(`${m.st.key}|${m.ri}`)) continue;
+      seen.add(`${m.st.key}|${m.ri}`);
+      st.from.push({ story: m.st, row: m.ri });
+      m.st.rows[m.ri].leads.push(st);
+      if (st.at >= 0 && m.st.at < st.at && (!best || m.weak < best.weak || (m.weak === best.weak && (m.st.at < best.st.at || (m.st === best.st && m.ri < best.ri))))) best = m;
+    }
+    if (best) st.follows = { story: best.st, row: best.ri };
+    else if (st.after && byKey.has(st.after)) st.follows = { story: byKey.get(st.after), row: -1 };      // (a draft made from a step: under the rule it follows)
+  }
+  return { list: all, roots: all, byKey };
+}
+
+// ALSO WHEN's one refusal (decision 2): an effect has one join in the game (oot/multi.py slot_needs [program]), so with two or more triggers of its own a rule's
+// join is every step's. A step of a rule that waits for all of them can't also start on one more thing alone ("also when", any), and a step of a rule that starts on
+// any one can't wait for one more as well ("only if also", all): said in plain words with the nearest thing that works; null when it can be done
+export function alsoWhyOf(when, mode) {
+  if (when.terms.length > 1 && when.join !== mode) {
+    return when.join === "all" ? "This rule waits for all of its triggers, so one step can't also start on something alone. Use “Only if also”, or give the step a rule of its own."
+      : "This rule starts on any one of its triggers, so one step can't wait for one more as well. Use “Also when”, or give the step a rule of its own.";
+  }
+  return null;
+}
+// every effect of a map as one item each, with its own When: a slot (an object and the thing done to it, its wires joined), a cutscene, a sound, a Cut Studio cutscene
+function itemsOf(trigs) {
+  const out = [];
+  const slots = new Map(), cuts = [];
+  trigs.forEach((c, i) => {
+    if (!c || !c.when || !c.then) return;
+    if (c.then.kind === "cutscene") { cuts.push({ c, at: i }); return; }
+    if (!c.then.target) return;
+    const amt = ORDER_SET.has(c.then.kind) && c.then.amount ? c.then.amount : null;
+    const k = `${c.then.target}\u0001${c.then.kind}${amt ? `\u0001${amt}` : ""}`;
+    let s = slots.get(k);
+    if (!s) slots.set(k, (s = { target: String(c.then.target), then: c.then.kind, amount: amt, wires: [], at: i }));
+    s.wires.push(c);
+  });
+  const leads = [];      // [{keys (leadKey of its Whens), leads: Map(object → {at, shot}), id}]
+  for (const { c, at } of cuts) {
+    const t0 = termOf(c.when), also = (Array.isArray(c.then.also) ? c.then.also : []).map(termOf);
+    const when = normWhen([t0, ...also], c.then.join === "any" ? "any" : "all"), fx = fxKey({ c: String(c.id) });
+    const steps = Array.isArray(c.then.steps) ? c.then.steps : [];
+    if (c.then.studio) { out.push({ type: "studio", id: c.id, at, repeat: !!c.then.repeat, load: c.when.kind === "load", when, fx, ref: { c: String(c.id) } }); continue; }
+    const sound = isSoundOnly(steps);
+    out.push({ type: sound ? "sound" : "cut", id: c.id, at, steps, repeat: !!c.then.repeat, load: c.when.kind === "load", when, fx, ref: { c: String(c.id) } });
+    if (!sound) leads.push({ keys: new Set([t0, ...also].map(leadKey)), leads: leadsOf(steps), id: c.id });
+  }
+  for (const s of slots.values()) {
+    const when = normWhen(s.wires.map((w) => termOf(w.when)), slotJoin(s.then, s.wires)), f = s.wires[0].then;
+    let lead = null;
+    if (FOCUS_OK.has(s.then)) for (const L of leads) {
+      const x = L.leads.get(s.target);
+      if (x && s.wires.some((w) => L.keys.has(leadKey(termOf(w.when)))) && (!lead || x.at < lead.at)) lead = { at: x.at, shot: x.shot, cut: L.id };
+    }
+    const ref = { t: s.target, k: s.then, ...(s.amount ? { a: s.amount } : {}) };
+    out.push({ type: "slot", target: s.target, then: s.then, at: s.at, n: s.wires.length, wait: f.wait || 0, remember: f.remember || null,
+      stays: f.stays || (f.latch === "resets" ? "resets" : null), camera: !!f.camera, cameraLead: f.camera_lead === undefined ? null : f.camera_lead,
+      scene: f.scene !== false, how: f.how || null, lead, amount: s.amount, when, fx: fxKey(ref), ref });
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+// a story's items as rows on its timeline: what does the same thing at the same time with the same options (and the same own causes) is one row of several objects
+const ROW_ORDER = { cut: 0, sound: 1, studio: 2, slot: 3 };
+const causeKey = (it) => (it.extra || it.missing ? `${(it.extra || []).map(termKey).sort().join(";")}/${(it.missing || []).map(termKey).sort().join(";")}/${(it.extra || []).length ? it.join : ""}` : "");
+function rowsOf(items) {
+  const rows = [], merge = new Map();
+  for (const it of items) {
+    const t = it.type === "slot" ? Math.round(((it.lead ? it.lead.at : 0) + it.wait) * 100) / 100 : it.type === "sound" ? leadWait(it.steps) : 0;
+    const cause = { extra: it.extra || [], missing: it.missing || [], join: it.join || "all" };
+    if (it.type !== "slot") { rows.push({ type: it.type, t, at: it.at, items: [it], kids: [], leads: [], id: it.id, steps: it.steps || null, repeat: it.repeat, load: it.load, ...cause }); continue; }
+    const sig = [t, it.then, it.wait, it.lead ? `${it.lead.cut}:${it.lead.at}` : "", it.remember, it.stays, it.camera, it.cameraLead, it.scene, it.how, it.amount, causeKey(it)].join("|");
+    const r = merge.get(sig);
+    if (r) { r.targets.push(it.target); r.items.push(it); continue; }
+    const row = { type: "slot", t, at: it.at, then: it.then, wait: it.wait, lead: it.lead, remember: it.remember, stays: it.stays, camera: it.camera,
+      cameraLead: it.cameraLead, scene: it.scene, how: it.how, amount: it.amount, targets: [it.target], items: [it], kids: [], leads: [], ...cause };
+    merge.set(sig, row);
+    rows.push(row);
+  }
+  rows.sort((a, b) => a.t - b.t || ROW_ORDER[a.type] - ROW_ORDER[b.type] || a.at - b.at);
+  return rows;
+}
 // every object a story names: its Whens', its rows', its shots'
 export function objectsOf(st) {
   const out = new Set();
   for (const t of st.when.terms) for (const x of t.on) out.add(x);
   for (const r of st.rows) {
+    for (const t of r.extra || []) for (const x of t.on) out.add(x);      // (a step's own extra causes)
     if (r.targets) for (const x of r.targets) out.add(x);
     if (r.steps) for (const s of r.steps) if ("look" in s) { out.add(String(s.look)); for (const x of s.acts || []) out.add(String(x)); }
   }
@@ -225,9 +309,11 @@ export function objectsOf(st) {
 // a Then as a story says it: [one object, several]
 const SAY = { chest_appear: ["appears", "appear"], enemy_appear: ["appears", "appear"], gate_open: ["opens", "open"], platform_start: ["starts moving", "start moving"],
   door_unlock: ["unlocks", "unlock"], firewall_on: ["turns on", "turn on"], firewall_off: ["turns off", "turn off"], gate_close: ["closes", "close"], door_lock: ["locks", "lock"],
-  enemy_disappear: ["goes", "go"], seal_on: ["come up", "come up"], seal_off: ["open", "open"], box_on: ["appears", "appear"], rupeegate_on: ["appears", "appear"],
-  ladder_fall: ["falls", "fall"], ladder_up: ["goes back up", "go back up"], log_fall: ["falls and breaks", "fall and break"], torch_light: ["lights", "light"], torch_out: ["goes out", "go out"], box_off: ["goes away", "go away"],
-  rupeegate_off: ["goes away", "go away"], platform_stop: ["stops", "stop"], chest_disappear: ["disappears", "disappear"], teleport: ["", ""],
+  // (a design decision, 2026-12-02: a verb a player would say, one word for one act: an enemy "vanishes" (was "goes", read as "starts going"), Seal Bars "rise", a
+  // Trigger Box and a Silver Rupee Gate "disappear" as a chest does)
+  enemy_disappear: ["vanishes", "vanish"], seal_on: ["rise", "rise"], seal_off: ["open", "open"], box_on: ["appears", "appear"], rupeegate_on: ["appears", "appear"],
+  ladder_fall: ["falls", "fall"], ladder_up: ["goes back up", "go back up"], log_fall: ["falls and breaks", "fall and break"], torch_light: ["lights", "light"], torch_out: ["goes out", "go out"], box_off: ["disappears", "disappear"],
+  rupeegate_off: ["disappears", "disappear"], platform_stop: ["stops", "stop"], chest_disappear: ["disappears", "disappear"], teleport: ["", ""],
   ...Object.fromEntries([...ENEMY_ORDERS, CHANNEL_THEN].map((k) => [k, [orderSay(k), orderSay(k, null, true)]])) };
 const HOW = { drop: ["drops in", "drop in"], magic: ["appears by magic", "appear by magic"] };
 const sayOf = (then, n, how = null) => ((then === "chest_appear" && HOW[how]) || SAY[then] || ["changes", "change"])[n > 1 ? 1 : 0];
@@ -243,6 +329,8 @@ const kindItem = (kind, type) => kindLabel(kind, type).replace(/^It is /, "Is ")
 export const fmtT = (t) => (!t ? "at once" : `${Math.round(t * 10) / 10} s`);
 // a row's place on the story's timeline: "at once", "after 3 s" (a design decision, 2026-11-25: a delay reads as a step on a timeline, not a bare number)
 export const fmtAfter = (t) => (!t ? "at once" : `after ${fmtT(t)}`);
+// the same on the card's left rail, short enough to read at a glance: "At once", "+2 s", "+0.5 s" (a design decision, 2026-12-02)
+export const fmtRail = (t) => (!t ? "At once" : `+${Math.round(t * 10) / 10} s`);
 // how many things a story sets off, the ones under its rows too
 export const countOf = (st) => st.rows.reduce((n, r) => n + 1 + r.kids.reduce((m, k) => m + countOf(k), 0), 0);
 // a When's kind: its icon (wireicons.js PATH, the When lists' own) and its colour (WHEN_KINDS: the same colour the When menus and the Encounter tab give it)
@@ -279,6 +367,31 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     return n;
   }
   const nm = (x) => nameOf(x) || "Missing object";
+  // (where an object stands, to tell twins apart: its room's name, "Switch Gate · Entry Hall"; null when it stands in none)
+  const twinOf = (x) => { try { const n = changes.roomOf ? changes.roomOf(x) : undefined; return Number.isInteger(n) ? (changes.roomName ? changes.roomName(n) : null) || `Room ${n}` : null; } catch (e) { return null; } };
+  // AN OBJECT'S COLOUR (decision 4; a design decision, 2026-12-02: one colour per kind everywhere): its kit piece's Toolbox tab (wireicons.js K, style.css --k-*); a level's
+  // own object by what it sets off (a switch the switches', a chest treasure's), else by what can be done to it; kept per object until the area changes
+  const THEN_TAB = { enemy_appear: "enemies", chest_appear: "treasure", gate_open: "doors", door_unlock: "doors", [CHANNEL_THEN]: "doors", firewall_on: "hazards", seal_on: "doors", box_on: "logic",
+    rupeegate_on: "treasure", ladder_fall: "climbing", log_fall: "climbing", torch_light: "switches", platform_start: "platforms", teleport: "logic" };
+  let kcMemo = { epoch: -1, m: new Map() };
+  function kindColorOf(x) {
+    if (kcMemo.epoch !== epoch) kcMemo = { epoch, m: new Map() };
+    if (kcMemo.m.has(x)) return kcMemo.m.get(x);
+    const a = obj(x);
+    let c = "#8a93a6";
+    if (a) {
+      let tab = null;
+      try { const k = changes.kitPieceOf ? changes.kitPieceOf(a.type) : null; tab = k && k.tab && K[k.tab] ? k.tab : null; } catch (e) { tab = null; }
+      if (tab) c = K[tab];
+      else {
+        const w = B.canWire && B.canWire(a) ? (B.kindsOf(a) || [])[0] : null;
+        if (w && WHEN_KINDS[w]) c = WHEN_KINDS[w][1];
+        else { const s = (B.slotsOf ? B.slotsOf(a) : [])[0]; const t = s && (THEN_TAB[s.then] || (FOE_SET.has(s.then) ? "enemies" : null)); if (t) c = K[t]; }
+      }
+    }
+    kcMemo.m.set(x, c);
+    return c;
+  }
   // your people (the Dialogue tab's: doc.characters) and the game's (GET /api/triggers/people, asked once; again 30 s after it failed)
   const people = () => { const d = store().doc || {}; return (Array.isArray(d.characters) ? d.characters : []).filter((c) => c && c.id); };
   let cast = null, castP = null, castFail = 0;
@@ -374,10 +487,11 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     if (isOpen()) paint();
   }
   const saveDrafts = () => writeJ(dKey(), drafts);
-  function addDraft(when) {
+  // (`after`: the rule it follows, a draft made from a step's "Then, when…": its rule is placed right after that one, logicrules.js)
+  function addDraft(when, after = null) {
     kept();
     const key = whenKey(when);
-    if (!drafts.some((d) => whenKey(d.when) === key)) { drafts.unshift({ when }); saveDrafts(); }
+    if (!drafts.some((d) => whenKey(d.when) === key)) { drafts.unshift({ when, ...(after ? { after } : {}) }); saveDrafts(); }
     return key;
   }
   function dropDraft(key) { kept(); const n = drafts.length; drafts = drafts.filter((d) => whenKey(normWhen(d.when.terms, d.when.join)) !== key); if (drafts.length !== n) saveDrafts(); }
@@ -387,11 +501,12 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   function model() {
     if (!mDirty && M) return M;
     kept();
-    let trigs = [];
+    let trigs = [], rules = null;
     try { trigs = changes.triggers ? changes.triggers() : []; } catch (e) { trigs = []; }
-    M = buildStories(trigs, drafts);
-    // (a draft whose When is a story now is done)
-    const live = drafts.filter((d) => { const s = M.byKey.get(whenKey(normWhen(d.when.terms, d.when.join))); return s && s.draft; });
+    try { rules = changes.logicRules ? changes.logicRules() : null; } catch (e) { rules = null; }      // (the rules as kept: logicrules.js; none kept yet, the first ones)
+    M = buildRules(trigs, drafts, rules);
+    // (a draft whose When is a rule's now is done)
+    const live = drafts.filter((d) => { const s = M.byKey.get(whenKey(normWhen(d.when.terms, d.when.join))); return s && s.draft && !s.kept; });
     if (live.length !== drafts.length) { drafts = live; saveDrafts(); }
     // (a cutscene is one line, its shots folded away (folds "cut:<id>": open). The ones there when the panel first saw this area start folded; one made
     // since opens, to be filled in. Kept per area in this browser, as the stories' folds)
@@ -462,41 +577,116 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     if (o.camera && o.cameraLead !== null && o.cameraLead !== undefined && changes.slotCameraLead) changes.slotCameraLead(target, then, o.cameraLead);
     if (then === "chest_appear" && now.scene !== o.scene && changes.slotScene) changes.slotScene(target, then, o.scene);
   }
-  // the story a slot is in now: a slot has one set of wires and one join (multi.slot_needs), so a Then another story already sets off joins that story
+  // the rule a slot is in now: a slot has one set of wires and one join (multi.slot_needs), so it is in one rule only
   function slotStory(target, then, amount = null) {
     for (const s of model().list) for (const r of s.rows) if (r.type === "slot" && r.then === then && (!ORDER_SET.has(then) || (r.amount || null) === (amount || null)) && r.targets.includes(String(target))) return s;
     return null;
   }
-  // a Then for every source of the story (one undo step); false with why when one can't
-  function addThen(st, target, then, label = null, amount = null) {
+  // AN EDIT FOR ONE RULE (logicrules.js; a design decision, 2026-12-02): one undo step, and what it makes stays in that rule (changes.ruleEdit). A draft of this
+  // browser becomes a kept rule with its first step: its id is asked for once (aimOf) and the page follows it (flashKey)
+  function aimOf(st) {
+    if (st.id) return { id: st.id };
+    if (!st.newId) st.newId = changes.newRuleId ? changes.newRuleId() : null;
+    return { id: st.newId, when: keptTerms(st.when), join: st.when.join, ...(st.after ? { after: st.after } : {}) };
+  }
+  const ruleStep = (st, label, fn) => (changes.ruleEdit && st ? changes.ruleEdit(aimOf(st), label, fn) : step(label, fn));
+  // (a local draft that got its first step: the kept rule now, picked)
+  function madeRule(st) { if (!st.id && st.newId) { dropDraft(st.key); flashKey = st.newId; } }
+  // the sources of one step: the rule's own triggers and the step's own extra causes
+  const itemSources = (st, it) => sourcesOf({ when: { terms: [...st.when.terms, ...((it && it.extra) || [])] } });
+  // a Then for every source of the rule (one undo step); false with why when one can't. A slot another rule has already: this rule's triggers are added there, as
+  // that step's own extra causes ("Add trigger there"; the picker asks first: chooseThen)
+  function addThen(st, target, then, label = null, amount = null, at = null) {
     if (ro()) return false;
     const srcs = sourcesOf(st);
     if (!srcs.length) return false;
     for (const s of srcs) { const why = srcWhy(s, target, then); if (why) { toast(`Can't: ${why}.`, "warn", { ms: 7000 }); return false; } }
     const said = ORDER_SET.has(then) ? orderSay(then, amount) : sayOf(then, 1);
+    const other = slotStory(target, then, amount), there = other && other.key !== st.key ? other : null;
+    if (there && there.when.terms.length > 1 && there.when.join === "all") { toast(`Can't: “${titleOf(there)}” waits for all of its triggers, so one more can't set it off alone. Move it here instead.`, "warn", { ms: 9000 }); return false; }
     let ok = false;
-    step(label || `Then: ${nm(target)} ${said}`.trim(), () => {
+    const go = () => {
       const o = slotOpts(target, then, amount);
       for (const s of srcs) ok = wireSrc(s, target, then, amount) || ok;
+      if (there && changes.slotNeeds) changes.slotNeeds(target, then, "any", amtOpt(then, amount));      // (also when: any one of them)
+      else if (srcs.length > 1 && changes.slotNeeds) changes.slotNeeds(target, then, st.when.join, amtOpt(then, amount));
+      if (o) putOpts(target, then, o);
+      if (ok && !there) waitAt(st, target, then, amount, at, !!o);
+      return ok;
+    };
+    if (there) step(label || `Also when: ${nm(target)} ${said}`, go); else ruleStep(st, label || `Then: ${nm(target)} ${said}`.trim(), go);
+    if (ok) {
+      if (there) { toast(`The ${nm(target)} ${said} in “${titleOf(there)}”: this rule's ${srcs.length > 1 ? "triggers were" : "trigger was"} added there.`, "info", { ms: 9000, actions: undoAction() }); return ok; }
+      madeRule(st);
+      if (!flashKey) flashKey = st.key;
+      toast(`${cap(then === "teleport" ? `Link teleports to the ${nm(target)}` : `${nm(target)} ${said}`)} when ${whenSay(st.when)}.`, "info", { ms: 5000, actions: undoAction() });
+    }
+    return ok;
+  }
+  // a step that another rule does, moved to this one ("Move it here"): its wires from that rule's triggers taken off, this rule's put on, its own extra causes kept
+  function moveHere(st, target, then, amount = null) {
+    const other = slotStory(target, then, amount);
+    if (ro() || !other || other.key === st.key) return false;
+    const r = other.rows.find((x) => x.type === "slot" && x.then === then && x.targets.includes(String(target))), it = r && r.items.find((y) => y.target === String(target));
+    if (!it) return false;
+    const srcs = sourcesOf(st);
+    for (const s of srcs) { const why = srcWhy(s, target, then); if (why) { toast(`Can't: ${why}.`, "warn", { ms: 7000 }); return false; } }
+    let ok = false;
+    ruleStep(st, `Move it here: ${nm(target)}`, () => {
+      const o = slotOpts(target, then, amount);
+      for (const s of srcs) ok = wireSrc(s, target, then, amount) || ok;
+      for (const s of sourcesOf(other)) if (!srcs.some((y) => sameSrc(y, s))) ok = unwireSrc(s, target, then, amount) || ok;
+      if (changes.moveEffect && it.ref) ok = !!changes.moveEffect(it.ref, aimOf(st).when ? aimOf(st) : st.id) || ok;
       if (srcs.length > 1 && changes.slotNeeds) changes.slotNeeds(target, then, st.when.join, amtOpt(then, amount));
       if (o) putOpts(target, then, o);
       return ok;
     });
-    if (ok) {
-      dropDraft(st.key);
-      // (said as it is now: joined with another story's When when that story set it off already)
-      const now = slotStory(target, then, amount), when = now ? now.when : st.when;
-      if (now) flashKey = now.key;
-      toast(`${cap(then === "teleport" ? `Link teleports to the ${nm(target)}` : `${nm(target)} ${said}`)} when ${whenSay(when)}.`, "info", { ms: now && now.key !== st.key ? 9000 : 5000, actions: undoAction() });
-    }
+    if (ok) { madeRule(st); if (!flashKey) flashKey = st.key; toast(`The ${nm(target)} moved here from “${titleOf(other)}”.`, "info", { ms: 6000, actions: undoAction() }); }
     return ok;
   }
-  // a row's wires taken away (its objects stay)
+  const sameSrc = (a, b) => a.kind === b.kind && a.from === b.from && (a.who || null) === (b.who || null) && (a.flag || null) === (b.flag || null) && !!a.not === !!b.not;
+  // ALSO WHEN (decision 2): more causes for one step, on that step: its effect's triggers become the rule's + these. `mode` "any": also when (any one of them sets it
+  // off), "all": only if also. With two or more triggers of its own the rule's join is every step's: the one mix the game can't hold is refused in plain words
+  const alsoWhy = (st, mode) => alsoWhyOf(st.when, mode);
+  function alsoStep(st, r, terms, mode = "any") {
+    if (ro() || !r || r.type !== "slot") return false;
+    const why = alsoWhy(st, mode);
+    if (why) { toast(why, "warn", { ms: 9000 }); return false; }
+    const srcs = sourcesOf({ when: { terms } });
+    for (const it of r.items) for (const s of srcs) { const w = srcWhy(s, it.target, it.then); if (w) { toast(`Can't: ${nm(it.target)}: ${w}.`, "warn", { ms: 7000 }); return false; } }
+    let ok = false;
+    ruleStep(st, mode === "any" ? "Also when" : "Only if also", () => {
+      for (const it of r.items) {
+        const o = slotOpts(it.target, it.then, it.amount);
+        for (const s of srcs) ok = wireSrc(s, it.target, it.then, it.amount) || ok;
+        if (changes.slotNeeds) ok = !!changes.slotNeeds(it.target, it.then, mode, amtOpt(it.then, it.amount)) || ok;
+        if (o) putOpts(it.target, it.then, o);
+      }
+      return ok;
+    });
+    if (ok) { flashKey = st.key; toast(`${cap(r.targets.map(nm).join(" and "))} ${mode === "any" ? "also" : "now only"} when ${whenSay({ terms: [...st.when.terms, ...r.extra, ...terms], join: mode })}.`, "info", { ms: 6000, actions: undoAction() }); }
+    return ok;
+  }
+  // one of a step's own extra causes taken off (its rule's own triggers stay)
+  function dropExtra(st, r, t, x = null) {
+    const srcs = sourcesOf({ when: { terms: [x === null ? t : { ...t, on: [x] }] } });
+    let ok = false;
+    ruleStep(st, "Take it off", () => { for (const it of r.items) for (const s of srcs) ok = unwireSrc(s, it.target, it.then, it.amount) || ok; return ok; });
+    return ok;
+  }
+  // the rule's triggers a step lacks (a wire taken off elsewhere) put back: one undo step
+  function fixMissing(st, r) {
+    const srcs = sourcesOf({ when: { terms: r.missing } });
+    for (const it of r.items) for (const s of srcs) { const w = srcWhy(s, it.target, it.then); if (w) { toast(`Can't: ${w}.`, "warn", { ms: 7000 }); return false; } }
+    let ok = false;
+    ruleStep(st, "Put the trigger back", () => { for (const it of r.items) for (const s of srcs) ok = wireSrc(s, it.target, it.then, it.amount) || ok; return ok; });
+    return ok;
+  }
+  // a row's wires taken away, its own extra causes' too (its objects stay)
   function dropSlots(st, items) {
-    const srcs = sourcesOf(st);
     let ok = false;
     for (const it of items) {
-      if (it.type === "slot") { for (const s of srcs) ok = unwireSrc(s, it.target, it.then, it.amount) || ok; }
+      if (it.type === "slot") { for (const s of itemSources(st, it)) ok = unwireSrc(s, it.target, it.then, it.amount) || ok; }
       else if (it.type === "studio") ok = !!(changes.cutStudio && changes.cutStudio(it.id, null)) || ok;
       else ok = !!(changes.cutscene && changes.cutscene(it.id, null)) || ok;
     }
@@ -518,39 +708,40 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     if (!steps.length) return step(label, () => changes.cutscene(id, null));
     try { return step(label, () => changes.cutscene(id, { ...c, steps })); } catch (e) { toast(String(e.message || e).replace(/^cutscene: /, ""), "warn", { ms: 6000 }); return false; }
   }
-  // the story's When changed to `when` (a source added, taken off, its kind, the join): every row moved over in one undo step, its times and tags kept
+  // the rule's own When changed to `when` (a source added, taken off, its kind, the join): every step's wires moved over in one undo step, their times, tags and
+  // own extra causes kept; the rule keeps its place, its id and its name (decision 1)
   function rewhen(st, when, label) {
     if (ro()) return false;
     const before = sourcesOf(st), after = sourcesOf({ when });
-    const same = (a, b) => a.kind === b.kind && a.from === b.from && (a.who || null) === (b.who || null) && (a.flag || null) === (b.flag || null) && !!a.not === !!b.not;
-    const gone = before.filter((s) => !after.some((t) => same(s, t))), added = after.filter((s) => !before.some((t) => same(s, t)));
+    const gone = before.filter((s) => !after.some((t) => sameSrc(s, t))), added = after.filter((s) => !before.some((t) => sameSrc(s, t)));
     const slots = st.rows.flatMap((r) => r.items).filter((it) => it.type === "slot");
     // (every new source must fit every row first: half a story moved is worse than none)
     for (const it of slots) for (const s of added) { const why = srcWhy(s, it.target, it.then); if (why) { toast(`Can't: ${nm(it.target)}: ${why}.`, "warn", { ms: 7000 }); return false; } }
     const cuts = st.rows.flatMap((r) => r.items).filter((it) => it.type === "cut" || it.type === "sound");
-    const cw = cuts.length ? cutWhy(when) : null;
+    const cw = cuts.length ? cutWhy({ terms: [...when.terms, ...cuts.flatMap((it) => it.extra || [])] }) : null;
     if (cw) { toast(`Can't: ${cw}.`, "warn", { ms: 7000 }); return false; }
+    if (st.draft && !st.kept) { dropDraft(st.key); addDraft(when, st.after); movedKey = whenKey(normWhen(when.terms, when.join)); queue(); return true; }      // (a draft of this browser: its When is only kept here)
     let ok = false;
-    step(label, () => {
+    ruleStep(st, label, () => {
       for (const it of slots) {
         const o = slotOpts(it.target, it.then, it.amount);
-        for (const s of gone) ok = unwireSrc(s, it.target, it.then, it.amount) || ok;
+        const extra = new Set((it.extra || []).flatMap((t) => sourcesOf({ when: { terms: [t] } })).map((s) => `${s.kind}|${s.from}|${s.who}|${s.flag}|${s.not}`));
+        for (const s of gone) if (!extra.has(`${s.kind}|${s.from}|${s.who}|${s.flag}|${s.not}`)) ok = unwireSrc(s, it.target, it.then, it.amount) || ok;      // (a cause the step has of its own stays)
         for (const s of added) ok = wireSrc(s, it.target, it.then, it.amount) || ok;
         if (after.length > 1 && changes.slotNeeds) ok = !!changes.slotNeeds(it.target, it.then, when.join, amtOpt(it.then, it.amount)) || ok;
         putOpts(it.target, it.then, o);
       }
-      for (const it of cuts) { const c = cutOf(it.id); if (c) { changes.cutscene(it.id, { ...c, ...cutWhen(when), steps: c.steps, repeat: c.repeat }); ok = true; } }
+      for (const it of cuts) { const c = cutOf(it.id); if (c) { changes.cutscene(it.id, { ...c, ...cutWhen({ terms: [...when.terms, ...(it.extra || [])], join: when.join }), steps: c.steps, repeat: c.repeat }); ok = true; } }
       for (const it of st.rows.flatMap((r) => r.items).filter((x) => x.type === "studio")) {
         const c = studioOf(it.id), t0 = when.terms[0];
         if (!c || !t0 || when.terms.some((t) => t.kind !== t0.kind || NO_PIECE.has(t.kind) && when.terms.length > 1)) continue;      // (a Cut Studio start is one kind: it keeps its own)
         changes.cutStudio(it.id, { ...c, when: t0.kind, on: NO_PIECE.has(t0.kind) ? [] : when.terms.flatMap((t) => t.on), who: t0.who, flag: t0.flag, not: t0.not });
         ok = true;
       }
-      if ((ok || st.draft) && changes.moveStoryName && storyName(st)) changes.moveStoryName(st.key, whenKey(normWhen(when.terms, when.join)));      // (its name goes with it)
+      if (st.id && changes.setRuleWhen) ok = !!changes.setRuleWhen(st.id, keptTerms(normWhen(when.terms, when.join)), when.join) || ok;      // (the rule's own triggers, kept)
       return ok;
     });
-    if (host) movedKey = whenKey(normWhen(when.terms, when.join));      // (the Logic page keeps it picked under its new key)
-    if (st.draft) { dropDraft(st.key); addDraft(when); queue(); return true; }      // (a draft has no wires yet: its When is only kept here)
+    if (host) movedKey = st.key;      // (the same rule: the Logic page keeps it picked)
     return ok;
   }
 
@@ -591,8 +782,8 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   // (the Logic page stepped aside to show the 3D view: its tab is not "on", so the 3D view's key and the tab bring the view, then the page back)
   function paintRail() { if (railBtn) { const on = host ? host.shown() : isOpen(); railBtn.classList.toggle("on", on); railBtn.setAttribute("aria-expanded", String(on)); } }
   // (Esc and closing, the window's or the Logic page's: a pick, the builder, Find, in that order)
-  const escNow = () => { if (picking) { endPick(); return true; } if (placing) { endPlace(); return true; } if (building) { endBuild(); return true; } if (query) { searchEl.value = ""; setQuery(""); return true; } return false; };
-  const closedNow = () => { endPick(); endPlace(); hoverTo(null); closeMenu(); building = false; buildEl = null; freshKey = null; paintRail(); };
+  const escNow = () => { if (picking) { endPick(); return true; } if (placing) { endPlace(); return true; } if (building) { endBuild(); return true; } if (sheetX) { closeSheet(); return true; } if (query) { searchEl.value = ""; setQuery(""); return true; } return false; };
+  const closedNow = () => { endPick(); endPlace(); hoverTo(null); closeMenu(); building = false; buildEl = null; freshKey = null; sheetX = null; paintRail(); };
   function make() {
     if (win || (host && root)) return win;
     if (!host) {
@@ -618,10 +809,10 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     listEl.addEventListener("pointerleave", () => hoverTo(null));
     listEl.addEventListener("click", (e) => {
       const c = e.target.closest ? e.target.closest(".st-chip[data-h]") : null;
-      if (c && !e.target.closest(".st-cx")) goTo(c.dataset.h);
+      if (c && !e.target.closest(".st-cx")) { if (host) openSheet(c.dataset.h); else goTo(c.dataset.h); }      // (decision 4: a name's click, everything that object does)
     });
-    listEl.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("st-chip")) { e.preventDefault(); goTo(e.target.dataset.h); } });
-    if (host) { barEl.hidden = true; host.mount(root); }      // (the Logic page has its own bar: New rule, Find)
+    listEl.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("st-chip")) { e.preventDefault(); if (host) openSheet(e.target.dataset.h); else goTo(e.target.dataset.h); } });
+    if (host) { barEl.hidden = true; host.mount(root); dragWire(listEl); }      // (the Logic page has its own bar: New rule, Find; objects dragged from its list land on cards)
     else win.body.replaceChildren(root);
     return win;
   }
@@ -685,7 +876,10 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       }
       const ss = B.slotsOf ? B.slotsOf(a) : [];
       if (ss.length) { const b = h("button.z-btn.sm", { type: "button", "data-k": "story-make-it" }, wiEl("plus"), "Make it…"); b.onclick = () => slotMenu(b, one, ss, (s) => newMenu(b, { target: one, then: s.then })); kids.push(b); }
+      if (host) kids.push(h("button.lg-btn.sm", { type: "button", "data-k": "story-sheet", title: "Everything it sets off and everything done to it", onclick: () => openSheet(one) }, "Everything"));
     }
+    // (several selected: their sheet, what they have in common and each one's part)
+    if (host && filterSel.length > 1) kids.push(h("button.lg-btn.sm", { type: "button", "data-k": "story-sheet", title: "What they have in common, and what each of them does", onclick: () => openSheet(filterSel) }, "Everything"));
     kids.push(all);
     filterEl.replaceChildren(...kids);
   }
@@ -721,6 +915,8 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     if (query) roots = roots.filter((r) => treeHas(r, (s) => textOf(s).includes(query)));
     if (only) roots = roots.filter((r) => only.has(r.key));      // (the Logic page: the rule picked in its index, or the ones its filter shows)
     paintFilter(m, hits.size);
+    // (the object's sheet, open: it alone)
+    if (sheetX && host) { const el = Array.isArray(sheetX) ? sheetManyEl(sheetX) : sheetEl(sheetX); if (!sameKids(listEl, [el])) listEl.replaceChildren(el); listEl.classList.remove("focus"); if (host.painted) host.painted(m); return; }
     const used = new Set(), out = [], now = stampNow(m);
     if (building) out.push(builder());
     for (const st of roots.slice(0, shown)) out.push(drawTree(st, used, now));
@@ -732,7 +928,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       if (moreBtn.textContent !== say) moreBtn.textContent = say;
       out.push(moreBtn);
     }
-    if (!m.list.length) { if (!building) out.push(h("div.st-empty", { "data-k": "story-empty" }, h("b", "No Logic here yet."), h("span", ro() ? "This area sets nothing off." : "New rule starts one: pick what sets it off, then what happens."))); }
+    if (!m.list.length) { if (!building) out.push(host ? blankEl() : h("div.st-empty", { "data-k": "story-empty" }, h("b", "No Logic here yet."), h("span", ro() ? "This area sets nothing off." : "New rule starts one: pick what sets it off, then what happens."))); }
     else if (!roots.length && !filterSel && !only) out.push(h("div.st-empty", h("b", "Nothing found."), h("span", "Nothing here matches what you typed.")));
     if (!sameKids(listEl, out)) listEl.replaceChildren(...out);
     listEl.classList.toggle("focus", building || !!freshKey);
@@ -741,6 +937,19 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     for (const c of listEl.querySelectorAll(hitSet ? ".st-chip[data-h]" : ".st-chip.sel")) c.classList.toggle("sel", !!hitSet && hitSet.has(c.dataset.h));
     if (scrollToHit && hits.size) { const first = listEl.querySelector(".st-story.hit"); if (first && first.scrollIntoView) first.scrollIntoView({ block: "nearest" }); }
     if (flashKey) { const c = cache.get(flashKey); flashKey = null; if (c) { c.el.classList.remove("flash"); void c.el.offsetWidth; c.el.classList.add("flash"); if (c.el.scrollIntoView) c.el.scrollIntoView({ block: "nearest" }); } }
+    // (a rule started from the empty page or the sheet for several: its step picker at once, at its + Step)
+    if (stepNext) {
+      const k = freshKey || null, st = k ? m.byKey.get(k) : null, c = k ? cache.get(k) : null, b = c ? c.el.querySelector('[data-k="story-then"]') : null;
+      stepNext = false;
+      if (st && b && b.isConnected) thenMenu(b, st);
+    }
+    // (a step put in between two: its time focused, a number can be typed at once)
+    if (focusAfter) {
+      const c = cache.get(focusAfter.key), x = focusAfter.x;
+      focusAfter = null;
+      const row = c ? [...c.el.querySelectorAll(".st-row")].find((r) => r.querySelector(`.st-chip[data-h="${CSS.escape(x)}"]`)) : null, tb = row && row.querySelector('[data-k="story-time"]');
+      if (tb) { tb.focus({ preventScroll: true }); row.parentNode.classList.remove("flash"); void row.offsetWidth; row.parentNode.classList.add("flash"); }
+    }
     if (host && host.painted) host.painted(m);
   }
   let seenObjs = -1;
@@ -766,8 +975,8 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     let c = cache.get(st.key);
     const fk = foldKey(st);
     if (!c || c.st !== st || c.stamp !== now || c.fk !== fk) {
-      const look = lookOf(st), sig = JSON.stringify([ro(), isOpenSt(st), !!st.parent, st.draft, st.when, st.rows.map((r) => ({ ...r, kids: 0, items: r.items.map((it) => (it.type === "slot" ? [it.target, it.n] : it.id)) })), look,
-        st.rows.map((r) => (r.type === "cut" && folds[`cut:${r.id}`] ? 1 : 0)), itOf(st)]);
+      const look = lookOf(st), sig = JSON.stringify([ro(), isOpenSt(st), !!st.parent, st.draft, st.when, st.rows.map((r) => ({ ...r, kids: 0, leads: (r.leads || []).map((k) => k.key), items: r.items.map((it) => (it.type === "slot" ? [it.target, it.n] : it.id)) })), look,
+        st.rows.map((r) => (r.type === "cut" && folds[`cut:${r.id}`] ? 1 : 0)), itOf(st), openMany.size ? [...openMany].filter((k) => k.startsWith(`${st.key}|`)) : 0, !!host]);
       if (!c || c.sig !== sig) { c = { key: st.key, sig, ...storyEl(st, look) }; cache.set(st.key, c); }
       c.st = st;
       c.stamp = now;
@@ -783,7 +992,8 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   }
   function lookOf(st) {
     const names = [...objectsOf(st)].map((x) => { const a = obj(x), mk = a ? ageMark(a) : null; return `${nm(x)}${mk === "Child" || mk === "Adult" ? `|${mk}` : ""}`; });
-    return { say: whenSay(st.when), name: st.parent ? null : storyName(st), names, count: countOf(st), tags: st.rows.map((r) => (r.type === "slot" ? tagsOf(st, r) : [])), notes: st.rows.map((r) => (r.type === "slot" ? notesOf(r) : [])),
+    return { say: whenSay(st.when), auto: autoTitle(st.when), name: storyName(st), names, follows: st.follows ? titleOf(st.follows.story) : null,
+      leads: st.rows.map((r) => (r.leads || []).map((k) => [k.key, titleOf(k)])), extra: st.rows.map((r) => (r.extra || []).map(termWords)), count: countOf(st), tags: st.rows.map((r) => (r.type === "slot" ? tagsOf(st, r) : [])), notes: st.rows.map((r) => (r.type === "slot" ? notesOf(r) : [])),
       cuts: st.rows.map((r) => (r.type === "cut" || r.type === "sound" ? !!cutOf(r.id) : null)) };
   }
   function rowText(r) {
@@ -795,12 +1005,23 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
 
   // ---- one story
   // (`say`: the words shown in its place, "it" for the object of the row above; its name stays on hover)
-  function chip(x, { rm = null, cls = "", say = null } = {}) {
+  // (`fix`: {off, swap?}: a missing object's one-click fix, drawn beside its chip: chips() returns the chip and its fix then)
+  function chip(x, { rm = null, cls = "", say = null, fix = null } = {}) {
     const a = obj(x), n = nm(x), mk0 = a ? ageMark(a) : null, mk = mk0 === "Child" || mk0 === "Adult" ? mk0 : null;      // (only an object of one age: Both is what most are)
-    const el = h(`span.st-chip${cls}${a ? "" : ".gone"}`, { "data-h": x, "data-k": "story-chip", role: "button", tabindex: "0", title: a ? `${n}: click to see it in 3D` : "This object is gone" },
+    const el = h(`span.st-chip${cls}${a ? "" : ".gone"}`, { "data-h": x, "data-k": "story-chip", role: "button", tabindex: "0", style: `--kc:${kindColorOf(x)}`,
+      title: a ? `${n}${twinOf(x) ? ` · ${twinOf(x)}` : ""}: click for everything it does` : "Missing: this object was deleted, so the build leaves it out of the rule" },
       h("span.st-cn", say || n), mk && !say ? h(`span.st-age.${mk.toLowerCase()}`, { title: `${AGE[mk].word}: ${AGE[mk].say}` }) : null);
-    if (rm && !ro()) el.append(h("button.st-cx", { type: "button", title: "Take it off", "aria-label": `Take ${n} off`, "data-k": "story-chip-x", onclick: (e) => { e.stopPropagation(); rm(); } }, wiEl("x")));
+    if (rm && !ro() && a) el.append(h("button.st-cx", { type: "button", title: "Take it off", "aria-label": `Take ${n} off`, "data-k": "story-chip-x", onclick: (e) => { e.stopPropagation(); rm(); } }, wiEl("x")));
+    if (!a && fix && !ro()) { const f = goneFix(fix.off, fix.swap); return h("span.st-chipfix", el, f); }
     return el;
+  }
+  // A MISSING OBJECT AT THE SPOT (decision 5's red, the study's "Problems, at the spot"): its chip struck through on a red edge, "Missing" on hover, and beside it
+  // its fix in one click: take it off the rule, or pick another in its place (each one undo step). The page's problem bar stays as the summary and comes here
+  function goneFix(off, swap = null) {
+    const box = h("span.st-fix", { "data-k": "logic-gone-fix" },
+      h("button.lg-btn.danger.sm", { type: "button", "data-k": "logic-gone-off", title: "Take the missing object off this rule (Undo puts it back)", onclick: (e) => { e.stopPropagation(); off(); } }, "Take off"));
+    if (swap) { const b = h("button.lg-btn.sm", { type: "button", "data-k": "logic-gone-swap", title: "Pick another object to take its place" }, "Pick another"); b.onclick = (e) => { e.stopPropagation(); swap(b); }; box.append(b); }
+    return box;
   }
   const word = (t) => h("span.st-word", t);
   // a story under the row that makes its one object says "it" for it: "when it is opened" under "Small Chest appears". Only one object made, one waited for
@@ -809,23 +1030,33 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     const t = st.when.terms[0], r = st.parent.story.rows[st.parent.row];
     return t.on.length === 1 && r && r.targets && r.targets.length === 1 && r.targets[0] === t.on[0] ? t.on[0] : null;
   }
-  // A STORY CARD (a design decision, 2026-11-25: outlined cards, their relationships and separators shown, as easy to take in as can be):
-  //   at the top:  [›] [kind icon] When, in words              [n steps] [⋯]      ← the card's line; a click opens or folds it
-  //                  → [icon] what it sets off first  +3                          (folded: that, and how many more)
-  //                When (?)  [All | Any]                                          (open: each Trigger on a line of its own, its icon and colour)
-  //                  [icon] Eye Switch 1 is hit
-  //                  and [icon] Eye Switch 3 is hit
-  //                  + Add trigger
-  //                ───────────────
-  //                Then (?)                                                       (a timeline: each row's time, a dot on the line)
-  //                  at once   ● [icon] Cutscene  1 shot, 4.5 s  Plays once
-  //                  after 3 s ● [icon] Fire Temple Door locks  After camera
-  //                            └ when it is defeated …                            (a story under a row: an outlined card hung off the line)
-  //                  + Add step
-  //   under a row: "when it is defeated" its own line (the sentence goes on from the row above), then its timeline
-  // a story's own name (changes.storyNameOf: the mod's, this map's; a design decision, 2026-11-25): stories at
-  // the top only (a story under a row reads on from the row above it)
-  function storyName(st) { try { return changes.storyNameOf ? changes.storyNameOf(st.key) : null; } catch (e) { return null; } }
+  // THE CARD (a design decision, 2026-12-02: rebuilt to the study's mock, tasks/LOGIC_UI_DECISIONS.md decisions 1 to 5). Its title is said once, in its head (the
+  // list's row says it as a list does, the page's crumb is only a way back); When reads as a sentence with one join control in words; Then is a timeline, each
+  // step's time on a left rail that reads at a glance, a dot on the line, the step one sentence with its quiet choices inline:
+  //   [kind] Gate puzzle                                       [pencil] [See in 3D] [⋯] [›]
+  //          Floor Switch is pressed                                                         (the sub-line: its When in words, or "Follows “…”")
+  //   WHEN all of these (?)                                                                  (two or more triggers: "all of these" / "any of these", one click flips it)
+  //          [Stalfos] is defeated
+  //     and  [Lizalfos] is defeated
+  //          + Trigger
+  //   THEN (?)                                                                     2 steps
+  //   At once ○ [Small Chest] appears  (Drops in)  · also when [Eye Switch] is hit  [⧉] [×] [⋯]
+  //              ↳ then: Ambush (when it is opened)                                          (a follow-on: a link line, never inside the timeline)
+  //           ⊕                                                                              (between two steps: a "+" on hover or focus, a step at that time)
+  //   +2 s    ● [Switch Gate] closes  (Permanent)
+  //          + Step
+  // (only a rule at the top since 2026-12-02: a follow-on is a rule of its own, buildRules; the old nesting of buildStories is never drawn on the page)
+  // a story's own name (changes.storyNameOf: the mod's, this map's; a design decision, 2026-11-25)
+  // (since 2026-12-02 the name is the rule's own, kept with it: logicrules.js. A draft of this browser has none yet)
+  function storyName(st) { return st && st.name ? st.name : null; }
+  // A RULE'S TITLE (decision 1): the user's name; else its first trigger as a short sentence, "+2" when it has more
+  function autoTitle(when) {
+    const ts = when.terms;
+    if (!ts.length) return "Nothing sets it off";
+    const more = ts.length - 1;
+    return `${cap(termWords(ts[0]))}${more > 0 ? ` +${more}` : ""}`;
+  }
+  const titleOf = (st) => storyName(st) || autoTitle(st.when);
   function renameAt(st, look, titleEl) {
     if (ro() || !titleEl.isConnected) return;
     const was = look.name || "";
@@ -836,7 +1067,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       done = true;
       const v = inp.value.replace(/\s+/g, " ").trim();
       if (inp.isConnected) inp.replaceWith(titleEl);
-      if (save && v !== was) changes.setStoryName(st.key, v);      // (one undo step; blank: its words again)
+      if (save && v !== was && st.id && changes.setRuleName) changes.setRuleName(st.id, v);      // (one undo step; blank: its first trigger's words again)
     };
     inp.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); finish(false); } });
     inp.addEventListener("blur", () => finish(true));
@@ -845,83 +1076,86 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     inp.focus();
     inp.select();
   }
+  const plural2 = (n, one, many) => `${n} ${n === 1 ? one : many}`;
   function storyEl(st, look) {
-    const kid = !!st.parent, open = isOpenSt(st);
+    const open = isOpenSt(st);
     const t0 = st.when.terms[0] || { kind: "load" };
-    const el = h(`section.st-story.${kid ? "kid" : "top"}${st.draft ? ".draft" : ""}${open ? "" : ".folded"}`, { "data-k": "story", "data-key": st.key, role: "listitem",
+    const el = h(`section.st-story.top.lg-card${st.draft ? ".draft" : ""}${open ? "" : ".folded"}`, { "data-k": "story", "data-key": st.key, role: "listitem",
       style: `--kc:${kindColor(t0.kind)}` });
-    const fold = h("button.st-fold", { type: "button", title: open ? "Fold" : "Open", "aria-expanded": String(open), "data-k": "story-fold",
+    const kidSlots = [];      // (no rule is drawn inside another since 2026-12-02: kept empty for drawTree)
+    const fold = h("button.lg-ibtn.st-fold", { type: "button", title: open ? "Fold" : "Open", "aria-label": open ? "Fold" : "Open", "aria-expanded": String(open), "data-k": "story-fold",
       onclick: (e) => { e.stopPropagation(); setOpen(st, !open); paint(); } }, wiEl("chevron"));
     if (st.draft) fold.disabled = true;      // (a draft has nothing to fold away)
-    const more = h("button.z-ibtn.st-dots", { type: "button", title: "More", "aria-label": "More", "data-k": "story-more-menu" }, "⋯");
+    const more = h("button.lg-ibtn.st-dots", { type: "button", title: "More", "aria-label": "More", "data-k": "story-more-menu" }, "⋯");
     let rename = null;
     more.onclick = (e) => { e.stopPropagation(); storyMenu(more, st, rename); };
-    const alsoBtn = (cls, kids) => {
-      const b = h(`button.${cls}`, { type: "button", title: "Add trigger: another thing that sets it off", "aria-label": "Add trigger", "data-k": "story-also" }, ...kids);
-      b.onclick = (e) => { e.stopPropagation(); alsoMenu(b, st); };
-      return b;
-    };
-    const kidSlots = [];
-    if (kid) {
-      // (under a row: its When is one line, "when it is defeated", going on from the row above; + adds a Trigger)
-      const head = h("div.st-head", { "data-k": "story-when" }, fold, h("span.st-w", "When"), whenEl(st));
-      if (!ro()) head.append(alsoBtn("st-also", [wiEl("plus")]));
-      head.append(more);
-      el.append(head);
-      if (!open) { el.append(h("div.st-sum", sumEls(st, look))); return { el, kidSlots }; }
-    } else {
-      // (its name: the user's own, else the When in words; Rename (the pencil, or ⋯) types one in place, blank gives the words back)
-      const title = h(`span.st-title${look.name ? "" : ".auto"}`, { "data-k": "story-title", title: look.name ? `${look.name}\n${look.say}` : look.say }, look.name || look.say);
-      const canName = !ro() && !!changes.setStoryName, ren = canName ? h("button.z-ibtn.st-ren", { type: "button", title: "Rename", "aria-label": "Rename", "data-k": "story-rename" }, wiEl("pencil")) : null;
-      if (canName) { rename = () => renameAt(st, look, title); ren.onclick = (e) => { e.stopPropagation(); rename(); }; }
-      const top = h("div.st-top", { "data-k": "story-top" },
-        fold, h("span.st-kic", wiEl(t0.kind)), title, ren,
-        look.count ? h("span.st-count", { title: `${look.count} ${look.count === 1 ? "thing happens" : "things happen"}, the ones under its rows too` }, `${look.count} ${look.count === 1 ? "step" : "steps"}`) : null, more);
-      if (!st.draft) top.onclick = (e) => { if (!e.target.closest("button, input, .st-chip")) { setOpen(st, !open); paint(); } };
-      el.append(top);
-      if (!open) {
-        const sum = h("div.st-sum", look.name ? h("span.st-stxt.st-wsay", { title: look.say }, look.say) : null, sumEls(st, look));
-        sum.onclick = () => { setOpen(st, true); paint(); };
-        el.append(sum);
-        return { el, kidSlots };
-      }
-      // the When: a line for each Trigger; All / Any when there are two or more; + Add trigger always there
-      const J = st.when.join, lab = h("div.st-lab", h("span", "When"), helpMark("What sets the rule off. Add trigger: two or more things. All: it waits for every one. Any: one of them is enough."));
-      if (st.when.terms.length > 1) {
-        const seg = h("span.st-needs", { role: "group", "aria-label": "Needs" });
-        for (const [j, txt, tip] of [["all", "All", "All of them are needed"], ["any", "Any", "Any one of them sets it off"]]) {
-          const b = h(`button.st-need${J === j ? ".on" : ""}`, { type: "button", "data-k": `story-needs-${j}`, title: tip, "aria-pressed": String(J === j), disabled: ro() }, txt);
-          b.onclick = () => { if (J !== j) rewhen(st, { terms: st.when.terms, join: j }, j === "any" ? "Needs any one" : "Needs all of them"); };
-          seg.append(b);
-        }
-        lab.append(seg);
-      }
-      const sec = h("div.st-head.st-sec", { "data-k": "story-when" }, lab, whenEl(st, true));
-      if (!ro()) sec.append(alsoBtn("st-add.st-addw", [wiEl("plus"), "Add trigger"]));
-      el.append(sec);
+    // THE HEAD: the title once (the user's name, else its first trigger in words), under it one quiet line: its When in full when that says more, "Follows …"
+    // for a follow-on (a link back), else how many steps
+    const title = h(`span.st-title${look.name ? "" : ".auto"}`, { "data-k": "story-title", title: look.name ? `${look.name}\n${look.say}` : look.say }, look.name || look.auto);
+    const canName = !ro() && !!changes.setRuleName && !!st.id, ren = canName ? h("button.lg-ibtn.st-ren", { type: "button", title: "Rename (F2)", "aria-label": "Rename", "data-k": "story-rename" }, wiEl("pencil")) : null;
+    if (canName) { rename = () => renameAt(st, look, title); ren.onclick = (e) => { e.stopPropagation(); rename(); }; }
+    // (open, how many steps is said by Then's own heading: not twice)
+    const subWords = look.name || st.when.terms.length > 1 ? look.say : st.draft ? "Nothing happens yet" : open ? "" : plural2(look.count, "step", "steps");
+    const sub = st.follows && look.follows
+      ? h("button.st-sub2.st-follows", { type: "button", "data-k": "story-follows", "data-key": st.follows.story.key, title: `Go to “${look.follows}”`, onclick: (e) => { e.stopPropagation(); goRule(st.follows.story.key); } },
+        h("span.st-lk", "Follows"), h("span.st-ln", `“${look.follows}”`))
+      : subWords ? h("span.st-sub2", { title: subWords }, subWords) : null;
+    const see = host && host.see ? h("button.lg-btn.sm.st-see", { type: "button", "data-k": "logic-see", title: "Steps the page aside: its objects selected in 3D, only its lines drawn. Back brings you here",
+      onclick: (e) => { e.stopPropagation(); host.see(st.key); } }, wiEl("eye"), h("span.st-seet", "See in 3D")) : null;
+    if (see && ![...objectsOf(st)].some((x) => obj(x))) see.disabled = true;
+    const top = h("div.st-top", { "data-k": "story-top" }, h("span.st-kic", wiEl(t0.kind)), h("div.st-tname", title, sub), ren, see, more, fold);
+    if (!st.draft) top.onclick = (e) => { if (!e.target.closest("button, input, .st-chip")) { setOpen(st, !open); paint(); } };
+    el.append(top);
+    if (!open) {
+      const sum = h("div.st-sum", sumEls(st, look));
+      sum.onclick = () => { setOpen(st, true); paint(); };
+      el.append(sum);
+      return { el, kidSlots };
     }
+    // WHEN: a line per trigger; two or more: ONE join control, in words, beside the heading ("When all of these" / "When any of these")
+    const J = st.when.join, lab = h("div.st-lab", h("span.st-labt", wiEl("foe_stun"), "When"));
+    if (st.when.terms.length > 1) {
+      const say = J === "any" ? "any of these" : "all of these";
+      const flip = () => rewhen(st, { terms: st.when.terms, join: J === "any" ? "all" : "any" }, J === "any" ? "Needs all of them" : "Needs any one");
+      lab.append(ro() ? h("span.st-joinw", say) : h("button.st-joinw", { type: "button", "data-k": "story-join", "data-j": J, "aria-label": `When ${say}. Click: ${J === "any" ? "all of these" : "any of these"}`,
+        title: J === "any" ? "Any one of them sets it off. Click: it waits for all of them" : "It waits for all of them. Click: any one of them is enough", onclick: flip }, h("span", say), wiEl("loop")));
+    }
+    lab.append(helpMark("What sets the rule off. Two or more: “all of these” waits for every one, “any of these” needs one. Click a name: everything that object does."));
+    const sec = h("div.st-head.st-sec.st-when", { "data-k": "story-when" }, lab, whenEl(st, true));
+    if (!ro()) {
+      const b = h("button.st-add.st-addw", { type: "button", title: "Add triggers: tick one or several", "aria-label": "Add trigger", "data-k": "story-also" }, wiEl("plus"), "Trigger");
+      b.onclick = (e) => { e.stopPropagation(); alsoMenu(b, st); };
+      sec.append(h("div.st-addrow", b));
+    }
+    el.append(sec);
+    // THEN: the timeline
     const rows = h("div.st-rows");
-    if (!kid) rows.append(h("div.st-lab", h("span", "Then"), helpMark("What happens, in order. Each time is counted from the When: click it to change it. A step's ⋯ has more; a dashed word, another choice.")));
-    // (the timeline is drawn by the steps and the cards under them, one stroke: from the first step's dot to the last step's, or on to the last card under
-    // it, each card's line curving off it: first / last say where it starts and ends, edit.css "THE TIMELINE")
+    rows.append(h("div.st-lab", h("span.st-labt", wiEl("arrow"), "Then"), helpMark("What happens, in time order. Each time is counted from the trigger: click it to change it. Between two steps a + adds one at that time."),
+      h("span.st-grow"), st.rows.length ? h("span.st-count", plural2(st.rows.length, "step", "steps")) : null));
     const nr = st.rows.length;
     st.rows.forEach((r, i) => {
       const rb = rowEl(st, r, look.tags[i], look.notes[i]);
       if (i === 0) rb.classList.add("first");
       if (i === nr - 1) rb.classList.add("last");
+      if (i > 0 && !ro()) rb.prepend(insEl(st, i));
       rows.append(rb);
-      const slot = h(`div.st-kids${i === nr - 1 ? ".last" : ""}`);
-      kidSlots.push(slot);
-      rows.append(slot);
     });
-    if (st.draft) rows.append(h("div.st-hint", "Nothing happens yet. Add a step: what it sets off."));
+    if (st.draft) rows.append(h("div.st-hint", "Nothing happens yet. + Step: what it sets off."));
     el.append(rows);
     if (!ro()) {
-      const add = h(`button.st-add${st.draft ? ".go" : ""}`, { type: "button", "data-k": "story-then", title: "Add step: an object to change, a cutscene, a sound or something done at once" }, wiEl("plus"), "Add step");
+      const add = h(`button.st-add${st.draft ? ".go" : ""}`, { type: "button", "data-k": "story-then", title: "Add a step: an object, a cutscene, a sound or something for Link" }, wiEl("plus"), "Step");
       add.onclick = () => thenMenu(add, st);
       el.append(h("div.st-foot", add));
     }
     return { el, kidSlots };
+  }
+  // "+" BETWEEN TWO STEPS (the study's 7.2): on the line, shown on hover or keyboard focus; the new step takes the time of the step above (it happens with it)
+  // and its time is then focused, so a number can be typed at once
+  function insEl(st, i) {
+    const at = st.rows[i - 1] ? st.rows[i - 1].t || 0 : 0;
+    const b = h("button.st-ins", { type: "button", "data-k": "logic-insert", "data-at": String(at), title: `Add a step here, ${fmtRail(at).toLowerCase()}`, "aria-label": `Add a step ${fmtRail(at).toLowerCase()}` }, wiEl("plus"));
+    b.onclick = (e) => { e.stopPropagation(); thenMenu(b, st, at); };
+    return b;
   }
   // a folded story in one line: → what it sets off first (its icon and words), and how many more
   function sumEls(st, look) {
@@ -951,12 +1185,17 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       if (!terms.length) { removeStory(st); return; }
       rewhen(st, normWhen(terms, J), `Take ${nm(x)} off`);
     };
+    // (a missing trigger's "Pick another": the picker, then the rule's When with the picked in its place, one undo step)
+    const swapSrc = (b, t, x) => picker(b, { mode: "when", title: "Pick another", tabs: false, keep: new Set(w.terms.flatMap((u) => u.on)), join: J, done: (terms) => {
+      const rest = w.terms.flatMap((u) => (u !== t ? [u] : u.on.length > 1 ? [{ ...u, on: u.on.filter((y) => y !== x) }] : []));
+      rewhen(st, normWhen([...rest, ...terms], J), "Pick another");
+    } });
     groups.forEach((g, gi) => {
       let tgt = box;
       if (lines) {
-        // (a line: the join word in a column of its own, so the icons line up; the kind's icon in its colour)
+        // (a line: the join word in a column of its own, a plain word: the one control that changes it is beside the heading, decision 2)
         tgt = h("span.st-wt");
-        box.append(h("div.st-wl", { "data-k": "story-when-line" }, h("span.st-wj", gi ? joinBtn() : null), h("span.st-kic", { style: `--kc:${kindColor(g.kind)}` }, wiEl(g.kind)), tgt));
+        box.append(h("div.st-wl", { "data-k": "story-when-line" }, h("span.st-wj", gi ? (J === "any" ? "or" : "and") : ""), tgt));
       } else if (gi) tgt.append(joinBtn());
       const t0 = g.terms[0], type = (obj(t0.on[0]) || {}).type;
       const kindBtn = (txt) => {
@@ -988,8 +1227,9 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       const objs = g.terms.flatMap((t) => t.on.map((x) => ({ t, x })));
       const inner = !g.single && t0.on.length > 1 ? (t0.needs === "any" ? "or" : "and") : null;      // (a mixed When: its own join inside, kept as it is)
       objs.forEach(({ t, x }, i) => {
-        if (i) tgt.append(inner ? word(inner) : i === objs.length - 1 ? joinBtn() : word(","));
-        tgt.append(chip(x, { rm: rmSrc(t, x), ...(x === it ? { say: "it", cls: ".it" } : {}) }));
+        if (i) tgt.append(inner ? word(inner) : i === objs.length - 1 ? (lines ? word(J === "any" ? "or" : "and") : joinBtn()) : word(","));
+        tgt.append(chip(x, { rm: rmSrc(t, x), ...(x === it ? { say: "it", cls: ".it" } : {}),
+          fix: { off: rmSrc(t, x), swap: (b) => swapSrc(b, t, x) } }));
       });
       const many = objs.length > 1 && (inner || J) === "all";
       if (FOE_DETAIL.has(g.kind)) tgt.append(...foeEls(st, g, many, kindBtn));
@@ -1071,7 +1311,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       box.append(menuHead("Or"));
       box.append(menuItem(h("span.st-mi", wiEl("loop"), h("span.st-cn", "Something else…")), () => {
         const x = t0.on[0];
-        kindMenu(b.isConnected ? b : win.el, x, (k) => rewhen(st, normWhen(w.terms.map((u) => (g.terms.includes(u) ? { ...u, kind: k, flag: foeStart(k, u.on) } : u)), w.join), "Trigger kind"), g.kind, g.terms.flatMap((u) => u.on));
+        kindMenu(anyAnchor(b), x, (k) => rewhen(st, normWhen(w.terms.map((u) => (g.terms.includes(u) ? { ...u, kind: k, flag: foeStart(k, u.on) } : u)), w.join), "Trigger kind"), g.kind, g.terms.flatMap((u) => u.on));
       }));
     }, { cls: "st-menu" });
     return [b];
@@ -1083,20 +1323,72 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     const as = (on || []).map((x) => obj(x)).filter(Boolean);
     return Object.keys(REACTS).find((k) => as.length && as.every((a) => (B.reactsOf ? B.reactsOf(a) : []).includes(k))) || null;
   }
-  // one row: its time, what happens, its tags, ⋯
+  // ALSO WHEN, on the step (decision 2): "[Switch Gate] opens · also when [Eye Switch] is hit"; "only if also" when its effect waits for all of them. Each extra
+  // cause's chip has its ×; "+ also when" opens the picker for more (alsoPick). A word flips Also / Only if (refused in plain words where the game can't hold it)
+  function alsoEls(st, r) {
+    const out = [], ex = r.extra || [];
+    if (ex.length) {
+      const any = r.join !== "all", lab = any ? "also when" : "only if also";
+      const flip = ro() ? h("span.st-alsow", lab) : h("button.st-alsow", { type: "button", "data-k": "story-also-mode", title: any ? "Any one of them sets it off. Click: only if all of them" : "It waits for all of them. Click: any one of them",
+        onclick: () => { const mode = any ? "all" : "any", why = alsoWhy(st, mode); if (why) { toast(why, "warn", { ms: 9000 }); return; } ruleStep(st, any ? "Only if also" : "Also when", () => { let ok = false; for (const it of r.items) if (it.type === "slot" && changes.slotNeeds) ok = !!changes.slotNeeds(it.target, it.then, mode, amtOpt(it.then, it.amount)) || ok; return ok; }); } }, lab);
+      const box = h("span.st-also", { "data-k": "story-also-when" }, h("span.st-dot2", "·"), flip);
+      ex.forEach((t, i) => { if (i) box.append(word(any ? "or" : "and")); box.append(...extraEls(st, r, t)); });
+      out.push(box);
+    }
+    if (!ro() && r.type === "slot") {
+      const b = h("button.st-alsoadd", { type: "button", "data-k": "story-also-step", title: "Another cause for this step only: it also happens when…", "aria-label": "Also when" }, wiEl("plus"), ex.length ? "" : "also when");
+      b.onclick = (e) => { e.stopPropagation(); alsoPick(b, st, r); };
+      out.push(b);
+    }
+    return out;
+  }
+  function extraEls(st, r, t) {
+    const rm = (x) => () => dropExtra(st, r, t, x);
+    if (NO_PIECE.has(t.kind)) {
+      const el = h("span.st-src.extra", termWords(t));
+      if (!ro()) el.append(h("button.st-cx", { type: "button", title: "Take it off", "aria-label": "Take it off", "data-k": "story-extra-x", onclick: (e) => { e.stopPropagation(); rm(null)(); } }, wiEl("x")));
+      return [el];
+    }
+    const many = t.on.length > 1 && t.needs !== "any", type = (obj(t.on[0]) || {}).type, out = [];
+    if (t.kind === "near") out.push(word("Link enters"));
+    else if (t.kind === "door") out.push(word("Link goes through"));
+    t.on.forEach((x, i) => { if (i) out.push(word(i === t.on.length - 1 ? (t.needs === "any" ? "or" : "and") : ",")); out.push(chip(x, { rm: rm(x) })); });
+    if (REPORT.has(t.kind)) out.push(word(foeDid(t.kind, t.flag, many)));
+    else if (t.kind !== "near" && t.kind !== "door") out.push(word(`${many ? "are" : "is"} ${didWord(t.kind, type)}`));
+    return out;
+  }
+  // + also when: what else sets this step off (an object, picked in 3D or found; a talk, a flag, Link's state). Its join: the rule's when it has two or more
+  // triggers of its own, else "any" (also when)
+  function alsoPick(anchor, st, r) {
+    const mode = st.when.terms.length > 1 ? st.when.join : r.extra && r.extra.length ? r.join : "any";
+    const keep = new Set([...st.when.terms, ...(r.extra || [])].flatMap((t) => t.on));
+    picker(anchor, { mode: "when", title: mode === "any" ? "Also when" : "Only if also", keep, join: mode, done: (terms) => alsoStep(st, r, terms, mode),
+      onLink: (a) => linkMenu(a, (t) => alsoStep(st, r, [t], mode), true) });
+  }
+  // (a link to another rule: the Logic page picks it)
+  function goRule(key) { flashKey = key; if (host && host.pick) host.pick(key); else queue(); }
+  // ONE STEP (a design decision, 2026-12-02): its time on the rail, a dot on the line, one sentence ("[Small Chest] appears (Drops in) · also when [Eye Switch] is
+  // hit"), its tools at the end (Same for others, Take off, More: shown on the line's hover or focus); under it its notes and its follow-ons' link lines
   function rowEl(st, r, tags, notes) {
-    const el = h(`div.st-row.${r.type}`, { "data-k": "story-row", "data-then": r.then || r.type });
-    el.append(timeEl(st, r));
+    const el = h(`div.st-row.${r.type}${r.t ? ".wait" : ""}`, { "data-k": "story-row", "data-then": r.then || r.type });
+    el.append(timeEl(st, r), h("span.st-dot", { "aria-hidden": "true" }));
     const say = h("div.st-say");
     if (r.type === "slot") {
       const many = r.targets.length;
       const verb = ro() ? word(sayOf(r.then, many, r.how)) : h("button.st-verb", { type: "button", "data-k": "story-verb", title: "What happens: click for another" }, sayOf(r.then, many, r.how));
       if (!ro()) verb.onclick = () => verbMenu(verb, st, r);
-      const icon = h("span.st-ic", { title: fxOf(r.then).label }, wiEl(fxOf(r.then).icon));
-      if (fxOf(r.then).off) icon.classList.add("off");
-      if (r.then === "teleport") say.append(icon, word("Link teleports to"), ...r.targets.map((x) => chip(x, { rm: () => dropRow(st, r, x) })));
-      else if (ORDER_NUM.has(r.then)) say.append(icon, ...r.targets.map((x) => chip(x, { rm: () => dropRow(st, r, x) })), ...amountEls(st, r));
-      else say.append(icon, ...r.targets.map((x) => chip(x, { rm: () => dropRow(st, r, x) })), verb);
+      // (a missing object: its fix beside it, take it off this step or pick another that does the same, one undo step)
+      const tchip = (x) => chip(x, { rm: () => dropRow(st, r, x), fix: { off: () => dropRow(st, r, x), swap: (b) => swapTarget(b, st, r, x) } });
+      // (several objects: "A, B and C"; more than four: the first three and "+N more", which opens the rest in place)
+      const chips = () => {
+        const xs = r.targets, cut = xs.length > 4 && !openMany.has(`${st.key}|${r.then}|${xs[0]}`), shown = cut ? xs.slice(0, 3) : xs, out = [];
+        shown.forEach((x, i) => { if (i) out.push(word(i === shown.length - 1 && !cut ? "and" : ",")); out.push(tchip(x)); });
+        if (cut) out.push(h("button.st-manyb", { type: "button", "data-k": "story-many", title: xs.slice(3).map(nm).join(", "), onclick: (e) => { e.stopPropagation(); openMany.add(`${st.key}|${r.then}|${xs[0]}`); stamp = null; paint(); } }, `+${xs.length - 3} more`));
+        return out;
+      };
+      if (r.then === "teleport") say.append(word("Link teleports to"), ...chips());
+      else if (ORDER_NUM.has(r.then)) say.append(...chips(), ...amountEls(st, r));
+      else say.append(...chips(), verb);
       for (const t of tags) say.append(h(`button.st-tag.st-opt${t.on ? ".on" : ""}`, { type: "button", "data-k": t.k, title: t.title, disabled: ro(), onclick: t.fn }, t.txt));
     } else if (r.type === "cut") {
       const open = !!folds[`cut:${r.id}`];
@@ -1115,20 +1407,50 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       if (sounds) say.append(word(q.length > 1 ? "play" : "plays"));
       say.append(repeatTag(st, r));
     } else {
-      const open = h("button.z-btn.sm", { type: "button", "data-k": "story-studio-open", onclick: () => { if (changes.cutStudioPanel && changes.cutStudioPanel.open) changes.cutStudioPanel.open(r.id); } }, "Open");
+      const open = h("button.lg-btn.sm", { type: "button", "data-k": "story-studio-open", onclick: () => { if (changes.cutStudioPanel && changes.cutStudioPanel.open) changes.cutStudioPanel.open(r.id); } }, "Open");
       say.append(h("span.st-ic", wiEl("camera")), word("Cut Studio cutscene"), open);
     }
+    if (r.type === "slot" || r.type === "cut" || r.type === "sound") say.append(...alsoEls(st, r));
     el.append(say);
-    if (!ro()) {
-      const more = h("button.z-ibtn.st-dots", { type: "button", title: "More", "aria-label": "More", "data-k": "story-row-menu" }, "⋯");
-      more.onclick = () => rowMenu(more, st, r);
-      el.append(more);
+    const tools = h("span.st-tools");
+    if (!ro() && r.type === "slot" && r.then !== "teleport") {
+      const same = h("button.lg-ibtn.sm.st-same", { type: "button", title: "Same for others: more objects that do this, at the same time", "aria-label": "Same for others", "data-k": "story-same" }, wiEl("copy"));
+      same.onclick = (e) => { e.stopPropagation(); sameFor(same, st, r); };
+      tools.append(same);
     }
+    if (!ro()) {
+      tools.append(h("button.lg-ibtn.sm.st-rowx", { type: "button", title: "Take this step off (its objects stay)", "aria-label": "Take this step off", "data-k": "story-row-x", onclick: (e) => { e.stopPropagation(); dropRow(st, r); } }, wiEl("x")));
+      const more = h("button.lg-ibtn.sm.st-dots", { type: "button", title: "More", "aria-label": "More", "data-k": "story-row-menu" }, "⋯");
+      more.onclick = () => rowMenu(more, st, r);
+      tools.append(more);
+    }
+    if (tools.childNodes.length) el.append(tools);
     const frag = h("div.st-rowbox", el);
     if (r.type === "cut" && folds[`cut:${r.id}`]) frag.append(stepsEl(st, r));
+    // (a trigger of the rule's that this step lacks, taken off elsewhere: said at the spot, with its fix)
+    if ((r.missing || []).length && st.kept) {
+      const fix = ro() ? null : h("button.lg-btn.sm", { type: "button", "data-k": "story-fix-missing", title: "Put the rule's trigger back on this step (Undo takes it off again)", onclick: () => fixMissing(st, r) }, "Put it back");
+      frag.append(h("div.st-notes", h("div.st-note.bad", { "data-k": "slot-missing" }, h("span.st-ntxt", { title: "Taken off this step elsewhere: the rest of the rule still waits for it." }, `Not when ${whenSay({ terms: r.missing, join: st.when.join })}`), fix)));
+    }
+    // FOLLOW-ONS (decision 3): the rules that start from what this step makes, one quiet link line each; a click goes there
+    for (const L of r.leads || []) {
+      const how = L.when.terms.find((t) => t.on.some((x) => (r.targets || []).includes(x)));
+      const w = how ? kindItem(how.kind, (obj(how.on[0]) || {}).type).replace(/^(?!Link )./, (c) => c.toLowerCase()) : "";
+      frag.append(h("button.st-link", { type: "button", "data-k": "story-link", "data-key": L.key, title: `Go to “${titleOf(L)}”`, onclick: () => goRule(L.key) },
+        h("span.st-lk", "↳ then:"), h("span.st-ln", titleOf(L)), w && L.name ? h("span.st-lw", `(when ${/^Link /.test(w) ? w : `it ${w}`})`) : null));      // (an unnamed one's title says it already)
+    }
     // (a warning: its words in the warning colour, a ! card says why)
     if (notes.length) frag.append(h("div.st-notes", ...notes.map((n) => h("div.st-note", { "data-k": n.k }, helpMark(n.title, "warn"), h("span.st-ntxt", { title: n.text }, n.text)))));
     return frag;
+  }
+  // (one step of many objects shown whole: the cards' "+N more" opened, kept for this visit)
+  const openMany = new Set();
+  // a missing object of a step: another that can do the same picked in its place (its time and options kept), one undo step
+  function swapTarget(b, st, r, x) {
+    const o = r.items.find((it) => it.target !== x) ? slotOpts(r.items.find((it) => it.target !== x).target, r.then, r.amount) : null;
+    picker(b, { mode: "then", title: "Pick another", same: { then: r.then }, tabs: false, keep: new Set(r.targets), done: (xs) => {
+      step("Pick another", () => { const ok = addSteps(st, xs, r.then, r.amount, o || { wait: r.wait || null, remember: null, stays: null, camera: false, cameraLead: null, scene: true }); if (ok) dropSlots(st, r.items.filter((it) => it.target === x)); return ok; });
+    } });
   }
   // an order's amount in place ("takes [3] damage", "has its health set to [5] of 8": the "of" its full life, read from its files when all its objects share it)
   function amountEls(st, r) {
@@ -1151,18 +1473,18 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     return out;
   }
   function setAmount(st, r, v) {
-    return step(`${cap(orderSay(r.then, v, r.targets.length > 1))}`, () => { let ok = false; for (const it of r.items) ok = !!changes.slotAmount(it.target, it.then, v, { was: it.amount }) || ok; return ok; });
+    return ruleStep(st, `${cap(orderSay(r.then, v, r.targets.length > 1))}`, () => { let ok = false; for (const it of r.items) ok = !!changes.slotAmount(it.target, it.then, v, { was: it.amount }) || ok; return ok; });
   }
   const fmtLen = (steps) => { const n = (steps || []).filter((s) => "look" in s).length; return `${n} ${n === 1 ? "shot" : "shots"}, ${fmtT(shotTimes(steps || []).end).replace("at once", "0 s")}`; };
   function timeEl(st, r) {
     const can = !ro() && ((r.type === "slot" && WAIT_OK.has(r.then)) || r.type === "sound");
     const cam = r.type === "slot" && r.lead;
-    const txt = fmtAfter(r.t), title = cam ? `After the camera: it gets there at ${fmtT(r.lead.at)}${r.wait ? `, then ${fmtT(r.wait)} more` : ""}` : r.type === "cut" || r.type === "studio" ? "It starts at once" : "";
-    const z = !r.t && !cam ? ".zero" : "";      // (at once: quieter than a wait)
-    const el = can ? h(`button.st-time${z}`, { type: "button", "data-k": "story-time", title: title || "When it happens: click to change" }) : h(`span.st-time${z}`, { title });
+    const title = cam ? `After the camera: it gets there at ${fmtT(r.lead.at)}${r.wait ? `, then ${fmtT(r.wait)} more` : ""}` : r.type === "cut" || r.type === "studio" ? "It starts at once" : r.t ? `${fmtAfter(r.t)}, counted from the trigger` : "At once, as the trigger happens";
+    const z = !r.t && !cam ? ".zero" : "";      // (at once: quieter than a wait, still readable)
+    const el = can ? h(`button.st-time${z}`, { type: "button", "data-k": "story-time", title: `${title}. Click to change` }) : h(`span.st-time${z}`, { title });
     if (cam) el.append(h("span.st-tcam", wiEl("camera")));
-    // ("after" and the time each kept whole: in the narrowest panel they go on two lines, never "after 15" over "s")
-    if (r.t) el.append(h("span.st-tw", "after"), " ", h("span.st-tw", fmtT(r.t))); else el.append(txt);
+    // (the rail's words, "At once", "+2 s": one piece, never broken over two lines)
+    el.append(h("span.st-tw", fmtRail(r.t)));
     if (can) el.onclick = () => editTime(el, st, r);
     return el;
   }
@@ -1315,7 +1637,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   // ---- menus
   // a number asked for in a menu: [input] unit, Use it; Enter uses it, a value out of range is refused with why. extra(box): more at its foot
   function numMenu(anchor, head, { min, max, step: by = 1, value, unit = "", whole = false }, pick, extra = null) {
-    const anc = anchor && anchor.isConnected ? anchor : win.el;
+    const anc = anyAnchor(anchor);
     openMenu(anc, (box) => {
       box.append(menuHead(head));
       const inp = h("input.z-input.st-num.st-mnum", { type: "number", min: String(min), max: String(max), step: String(by), value: String(value), "data-k": "story-num-in", "aria-label": head });
@@ -1340,7 +1662,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   }
   // the time of day asked for (HH:MM, the game's clock)
   function timeMenu(anchor, now, pick, extra = null) {
-    const anc = anchor && anchor.isConnected ? anchor : win.el;
+    const anc = anyAnchor(anchor);
     openMenu(anc, (box) => {
       box.append(menuHead("The time becomes"));
       const inp = h("input.z-input.st-mtime", { type: "time", value: now || "06:00", "data-k": "story-time-of-day", "aria-label": "Time of day" });
@@ -1357,7 +1679,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   }
   // one of a table: Small, Medium …
   function tableMenu(anchor, head, table, now, pick, extra = null) {
-    const anc = anchor && anchor.isConnected ? anchor : win.el;
+    const anc = anyAnchor(anchor);
     openMenu(anc, (box) => {
       box.append(menuHead(head));
       for (const [k, v] of Object.entries(table)) box.append(menuItem(v, () => pick(k), { on: k === now }));
@@ -1372,8 +1694,8 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     }, extra);
   }
   // + Do…: the things a step does at once, each the game's own event (oot/cutscene.py ACT_KEYS)
-  function actMenu(anchor, pick) {
-    const anc = anchor && anchor.isConnected ? anchor : win.el;
+  function actMenu(anchor, pick, extra = null) {
+    const anc = anyAnchor(anchor);
     openMenu(anc, (box) => {
       const it = (icon, txt, fn, title) => box.append(menuItem(h("span.st-mi", wiEl(icon), txt), fn, title ? { title } : undefined));
       box.append(menuHead("Link"));
@@ -1391,6 +1713,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       it("shake", "Shake the screen…", () => tableMenu(anc, "Screen shake", SHAKES, null, (k) => pick({ shake: k })));
       it("rumble", "Rumble the pad…", () => rumbleMenu(anc, null, pick));
       it("weather", "Weather…", () => tableMenu(anc, "Weather", WEATHERS, null, (k) => pick({ weather: k })));
+      if (extra) extra(box);
     }, { cls: "st-menu" });
   }
   // a thing done at once, changed: its own editor; Take it off (done(null))
@@ -1414,7 +1737,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   }
   // Link's state: the checks, by kind (a count kind keeps its number when it is the one there); the one there turned round
   function checkPick(anchor, pick, now = null, turn = null) {
-    const anc = anchor && anchor.isConnected ? anchor : win.el;
+    const anc = anyAnchor(anchor);
     const c0 = now ? parseCheck(now.flag) : null;
     openMenu(anc, (box) => {
       let g = null;
@@ -1461,9 +1784,9 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
         const b = menuItem(h("span.st-mi", wiEl(fxOf(s.then).icon), ORDER_SET.has(s.then) ? ORDERS[s.then].menu : cap(sayOf(s.then, 1)) || "Teleports Link here"), () => pick(s));
         const other = st ? slotStory(x, s.then) : null;
         if (other && other.key !== st.key) {
-          const say = `It already does when ${whenSay(other.when)}: the two join`;
+          const say = `Already in “${titleOf(other)}”`;
           b.append(h("span.st-why", say));
-          b.title = `${say} (${other.when.terms.length > 1 && other.when.join === "all" ? "it will need all of them" : "either one sets it off"}).`;
+          b.title = `${say}: next, add this rule's trigger there, or move it here.`;
         }
         box.append(b);
       }
@@ -1471,7 +1794,35 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     }, { cls: "st-menu" });
   }
   // + Then…: an object picked in 3D or from the list, a cutscene, a sound
-  function thenMenu(anchor, st) {
+  // + Step (the picker, decision 2): one object or several, Pick in 3D, the Camera, a Sound, something For Link. One object whose step another rule has: asked
+  // first (thereMenu); an amount (hurt, heal, a TP Channel) asked once for all
+  // (`at`: the "+" between two steps, the time of the step above: the new step happens with it, its time then focused)
+  function thenMenu(anchor, st, at = null) {
+    const hasCut = st.rows.some((r) => r.type === "cut");
+    picker(anchor, { mode: "then", title: at !== null ? `Add a step, ${fmtRail(at).toLowerCase()}` : "Add a step", at, done: (xs, then) => {
+      if (!xs) {
+        const cr = st.rows.find((r) => r.type === "cut" && cutOf(r.id));
+        if (then.cut) { if (hasCut && cr) setSteps(cr.id, [...(cr.steps || []), ...then.cut], "Add a shot"); else addCut(st, then.cut); }
+        else if (then.quick) addQuick(st, then.quick);
+        else if (then.teleport) placeThen(st, "link_spot", "teleport");
+        return;
+      }
+      if (xs.length === 1) { chooseThen(anchor, st, xs[0], then, at); return; }
+      if (!ORDER_NUM.has(then)) { addSteps(st, xs, then, null, null, at); return; }
+      const anc = anyAnchor(anchor);
+      if (then === CHANNEL_THEN) numMenu(anc, "TP Channel", { min: CHANNEL[0], max: CHANNEL[1], value: CHANNEL[0], whole: true, unit: "" }, (n) => addSteps(st, xs, then, n, null, at));
+      else numMenu(anc, `${ORDERS[then].menu.replace(/…$/, "")}: how much`, { min: AMOUNT[0], max: AMOUNT[1], value: AMOUNT[0], whole: true, unit: "" }, (n) => addSteps(st, xs, then, n, null, at));
+    } });
+  }
+  // (a step put in at a time, "+" between two: a new slot gets that wait, inside the same undo step; its time is focused after the paint)
+  function waitAt(st, target, then, amount, at, had) {
+    if (!at || had || !WAIT_OK.has(then) || !changes.slotWait) return;
+    changes.slotWait(target, then, Math.round(Math.min(WAIT[1], Math.max(WAIT[0], at)) * 10) / 10, amtOpt(then, amount));
+    focusAfter = { key: st.id || st.newId || st.key, x: String(target) };
+  }
+  let focusAfter = null;
+  // the old + Step menu (Find, Teleport to a new spot, Cutscene, Sound, Do): the picker's For Link tab keeps Teleport and Do
+  function stepMenu(anchor, st) {
     openMenu(anchor, (box) => {
       box.append(menuHead("Add step"));
       box.append(menuItem(h("span.st-mi", wiEl("pick"), "Pick an object in 3D"), () => pickThen(st)));
@@ -1497,34 +1848,47 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     }
   }
   function pickThen(st) {
-    pickIn3D("Click what it sets off.", (x) => (B.slotsOf(obj(x)).length ? true : `Nothing happens to the ${nm(x)}`), (x) => chooseThen(addBtnOf(st) || win.el, st, x));
+    pickIn3D("Click what it sets off.", (x) => (B.slotsOf(obj(x)).length ? true : `Nothing happens to the ${nm(x)}`), (x) => chooseThen(addBtnOf(st) || anyAnchor(null), st, x));
   }
   const addBtnOf = (st) => { const c = cache.get(st.key); return c ? c.el.querySelector(".st-add") : null; };
-  function chooseThen(anchor, st, x) {
-    const a = obj(x), ss = a ? B.slotsOf(a) : [];
+  // (`then0`: what it does, picked already in the picker: no menu)
+  function chooseThen(anchor, st, x, then0 = null, at = null) {
+    const a = obj(x), ss = a ? B.slotsOf(a).filter((s) => !then0 || s.then === then0) : [];
     if (!ss.length) { toast(`Nothing happens to the ${nm(x)}.`, "warn", { ms: 5000 }); return; }
     const srcs = sourcesOf(st), fit = [], refused = [];
     for (const s of ss) { const why = srcs.map((y) => srcWhy(y, x, s.then)).find(Boolean); if (why) refused.push({ slot: s, why }); else fit.push(s); }
     if (!fit.length) { toast(`Can't: ${refused[0] ? refused[0].why : "the build refuses it"}.`, "warn", { ms: 7000 }); return; }
-    const anc = anchor && anchor.isConnected ? anchor : win.el;
-    slotMenu(anc, x, fit, (s) => {
-      flashKey = st.key;
-      if (!ORDER_NUM.has(s.then)) { addThen(st, x, s.then); return; }
+    const anc = anyAnchor(anchor);
+    (then0 ? (an, xx, f, pick) => pick(f[0]) : slotMenu)(anc, x, fit, (s) => {
+      flashKey = st.id ? st.key : null;
+      if (!ORDER_NUM.has(s.then)) { const o = slotStory(x, s.then); if (o && o.key !== st.key) { thereMenu(anc, st, x, s.then, o); return; } addThen(st, x, s.then, null, null, at); return; }
       // (hurt, heal, set health: how much, of its own health units; its full health said beside)
-      if (s.then === CHANNEL_THEN) { numMenu(anc, "TP Channel", { min: CHANNEL[0], max: CHANNEL[1], value: CHANNEL[0], whole: true, unit: "" }, (n) => addThen(st, x, s.then, null, n)); return; }      // (a door: which channel)
+      if (s.then === CHANNEL_THEN) { numMenu(anc, "TP Channel", { min: CHANNEL[0], max: CHANNEL[1], value: CHANNEL[0], whole: true, unit: "" }, (n) => addThen(st, x, s.then, null, n, at)); return; }      // (a door: which channel)
       const life = B.lifeOf ? B.lifeOf(a) : null;
       numMenu(anc, `${ORDERS[s.then].menu.replace(/…$/, "")}: how much`, { min: AMOUNT[0], max: AMOUNT[1], value: s.then === "foe_life" && life ? Math.max(1, Math.round(life / 2)) : AMOUNT[0], whole: true, unit: life ? `of ${life}` : "" },
-        (n) => addThen(st, x, s.then, null, n));
+        (n) => addThen(st, x, s.then, null, n, at));
     }, refused, st);
+  }
+  // A STEP ANOTHER RULE ALREADY HAS (decision 2: an effect lives in one rule only, the game's limit; never an error, never a third rule): "The Switch Gate already
+  // opens in “Gate puzzle”." Add trigger there (this rule's triggers become that step's own "also when"; the default) or Move it here
+  function thereMenu(anchor, st, x, then, other, amount = null) {
+    const said = ORDER_SET.has(then) ? orderSay(then, amount) : sayOf(then, 1);
+    openMenu(anchor && anchor.isConnected ? anchor : (root || document.body), (box) => {
+      box.append(h("div.st-there", { "data-k": "story-there" }, "The ", h("b", nm(x)), ` already ${said} in `, h("b", { title: titleOf(other) }, `“${titleOf(other)}”`), "."));
+      const add = h("button.lg-btn.primary.sm", { type: "button", "data-k": "story-there-add", title: "This rule's triggers set that step off too (also when)", onclick: () => { closeMenu(); addThen(st, x, then, null, amount); } }, "Add trigger there");
+      const mv = h("button.lg-btn.sm", { type: "button", "data-k": "story-there-move", title: "The step leaves that rule and comes to this one", onclick: () => { closeMenu(); moveHere(st, x, then, amount); } }, "Move it here");
+      box.append(h("div.st-mrow", add, mv));
+      setTimeout(() => { if (add.isConnected) add.focus(); }, 0);
+    }, { cls: "st-menu st-formmenu", width: 300 });
   }
   function addCut(st, steps) {
     if (ro()) return;
     const why = cutWhy(st.when);
     if (why) { toast(`Can't: ${why}.`, "warn", { ms: 6000 }); return; }
     try {
-      step(steps.some((s) => "look" in s) ? "Add a cutscene" : steps.some(isAct) ? actSay(steps.find(isAct)) : "Add a sound", () => changes.cutscene(null, { ...cutWhen(st.when), steps }));
-      dropDraft(st.key);
-      flashKey = st.key;
+      ruleStep(st, steps.some((s) => "look" in s) ? "Add a cutscene" : steps.some(isAct) ? actSay(steps.find(isAct)) : "Add a sound", () => changes.cutscene(null, { ...cutWhen(st.when), steps }));
+      madeRule(st);
+      if (!flashKey) flashKey = st.key;
     } catch (e) { toast(String(e.message || e).replace(/^cutscene: /, ""), "warn", { ms: 6000 }); }
   }
   function shotMenu(anchor, pick) {
@@ -1542,7 +1906,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   }
   // a list of objects with a search box: the first 80 that match, by kind
   function listMenu(anchor, title, rows, pick) {
-    const anc = anchor && anchor.isConnected ? anchor : win.el;
+    const anc = anyAnchor(anchor);
     openMenu(anc, (box) => {
       box.append(menuHead(title));
       const q = h("input.z-input.st-lq", { type: "search", placeholder: "Find…", "aria-label": "Find an object", "data-k": "story-list-find" });
@@ -1610,16 +1974,155 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     sMemo = { epoch, rows };
     return rows;
   }
+  // (a menu's anchor when the one clicked has gone: the page's own root, else the window's)
+  const anyAnchor = (a) => (a && a.isConnected ? a : root && root.isConnected ? root : win ? win.el : document.body);
+  // THE PICKER (decision 2; the study's 7.1): one popover for triggers, steps, "also when" and "same for these". Its rows by kind, each with a tick: a click on a
+  // row's name picks that one alone and goes on; ticks (or Ctrl / Shift + click) collect several, "Next: 3 objects"; what is selected in 3D starts ticked; Pick in
+  // 3D (Ctrl+click for many). Then what they do: the verbs all of them share (one: skipped), and for triggers of two or more objects, joined Any or All.
+  //   mode "when": done(terms, join)   mode "then": done(xs, then)   same: {then}: only objects that can do that   tabs: false for objects only
+  //   keep: objects shown greyed, "In this rule"
+  function picker(anchor, { mode, title, done, same = null, tabs = true, keep = null, join = null, onLink = null, _xs = null }) {
+    if (ro()) return null;
+    const when = mode === "when";
+    let rows = when ? sourceRows() : targetRows();
+    if (same) rows = rows.filter((r) => { const a = obj(r.x); return a && (B.slotsOf(a) || []).some((s) => s.then === same.then); });
+    const ticked = new Set();
+    for (const x of selection()) if (rows.some((r) => r.x === x) && !(keep && keep.has(x))) ticked.add(x);      // (what is selected in 3D starts ticked, listed first)
+    const first = new Set(ticked);
+    const anc = anyAnchor(anchor);
+    // (picked in 3D already, with nothing left to ask: done at once, no popover)
+    if (_xs && _xs.length) {
+      const as = _xs.map((x) => obj(x)).filter(Boolean);
+      if (when && as.length === 1) {
+        const ks = (B.kindsOf(as[0]) || []).filter((k) => (B.data.combos || []).some((c) => c.when === k && c.buildable));
+        if (ks.length === 1) { done([{ kind: ks[0], on: [_xs[0]], needs: "all", who: null, flag: foeStart(ks[0], [_xs[0]]), not: false }], join || "any"); return null; }
+      }
+      if (!when && as.length === 1 && !same) { done(_xs, null); return null; }
+      if (!when) {
+        const lists = as.map((a) => (B.slotsOf(a) || []).map((s) => s.then)), common = (same ? [same.then] : lists[0] || []).filter((t) => lists.every((l) => l.includes(t)));
+        if (!common.length) { toast("They have nothing in common: pick them one at a time.", "warn", { ms: 6000 }); return null; }
+        if (common.length === 1) { done(_xs, common[0]); return null; }
+      }
+    }
+    return openMenu(anc, (box) => {
+      box.dataset.k = "logic-picker";
+      const head = h("div.lg-pk-head", h("span.lg-pk-t", { title }, title));
+      const body = h("div.lg-pk-body");
+      box.append(head, body);
+      const stage1 = () => {
+        body.replaceChildren();
+        if (tabs) {
+          const tabEls = when
+            ? [["Objects", null], ["Link", (a) => (onLink ? onLink(a) : null)], ["People", (a) => talkMenu(a, (who) => done([{ kind: "talk", on: [], needs: "all", who, flag: null, not: false }], join || "any"))],
+              ["Flags", (a) => flagMenu(a, (flag, not) => done([{ kind: "flag", on: [], needs: "all", who: null, flag, not: !!not }], join || "any"))]]
+            : [["Objects", null], ["Camera", (a) => shotMenu(a, (look) => done(null, { cut: [{ look, move: LIMITS.move[2], hold: LIMITS.hold[2] }] }))], ["Sound", (a) => soundMenu(a, (x) => done(null, { quick: x }))],
+              ["For Link", (a) => actMenu(a, (x) => done(null, { quick: x }), (box) => box.prepend(menuItem(h("span.st-mi", wiEl("warp"), "Teleport Link to a new spot…"), () => done(null, { teleport: true }), { title: "Double-click in 3D where Link goes. Esc stops." })))]];
+          body.append(h("div.lg-seg.lg-pk-tabs", { role: "tablist" }, ...tabEls.map(([t, fn]) => h("button", { type: "button", role: "tab", "aria-pressed": String(!fn), "data-k": `logic-pick-tab-${t.toLowerCase().replace(/ /g, "")}`,
+            onclick: () => { if (fn) { closeMenu(); fn(anc); } } }, t))));
+        }
+        const q = h("input.z-input.lg-pk-q", { type: "search", placeholder: "Find an object", "aria-label": "Find an object", "data-k": "logic-pick-find", spellcheck: "false" });
+        const list = h("div.lg-pk-list", { role: "listbox", "aria-multiselectable": "true", "data-k": "logic-pick-list" });
+        const next = h("button.lg-btn.primary.sm", { type: "button", "data-k": "logic-pick-next" });
+        const pick3d = h("button.lg-btn.ghost.sm.mi", { type: "button", "data-k": "logic-pick-3d", title: "Click objects in 3D. Ctrl+click adds more." }, wiEl("pick"), "Pick in 3D");
+        const paintNext = () => { next.disabled = !ticked.size; next.textContent = ticked.size > 1 ? `Next: ${ticked.size} objects` : "Next"; };
+        const MAXR = 200;
+        const draw = () => {
+          const s = q.value.trim().toLowerCase(), all = s ? rows.filter((r) => r.name.toLowerCase().includes(s) || r.group.toLowerCase().includes(s)) : rows;
+          const hit = s || !first.size ? all : [...all.filter((r) => first.has(r.x)).map((r) => ({ ...r, group: "Selected in 3D" })), ...all.filter((r) => !first.has(r.x))];
+          const kids = [];
+          let g = null;
+          for (const r of hit.slice(0, MAXR)) {
+            if (r.group !== g) { g = r.group; kids.push(h("div.mh", g)); }
+            const held = !!(keep && keep.has(r.x));
+            const box2 = h("input", { type: "checkbox", tabindex: "-1", "aria-label": `Tick ${r.name}`, checked: ticked.has(r.x), disabled: held });
+            const row = h(`div.lg-pk-row${held ? ".held" : ""}${ticked.has(r.x) ? ".on" : ""}`, { role: "option", tabindex: "0", "aria-selected": String(ticked.has(r.x)), "data-h": r.x, "data-k": "logic-pick-row", title: r.twin ? `${r.name} (${r.twin})` : r.name },
+              box2, h("span.lg-pk-n", r.name), held ? h("span.lg-pk-sub", "In this rule") : r.twin ? h("span.lg-pk-sub", r.twin) : null);
+            const tick = () => { if (held) return; if (ticked.has(r.x)) ticked.delete(r.x); else ticked.add(r.x); row.classList.toggle("on", ticked.has(r.x)); box2.checked = ticked.has(r.x); row.setAttribute("aria-selected", String(ticked.has(r.x))); paintNext(); };
+            box2.addEventListener("click", (e) => { e.stopPropagation(); e.preventDefault(); tick(); });
+            row.addEventListener("click", (e) => { if (held) return; if (e.ctrlKey || e.metaKey || e.shiftKey) { tick(); return; } stage2([r.x]); });      // (a click on a name: that one alone, at once; its box or Ctrl+click: ticked)
+            row.addEventListener("keydown", (e) => {
+              if (e.key === " ") { e.preventDefault(); tick(); }
+              else if (e.key === "Enter") { e.preventDefault(); if (e.ctrlKey && ticked.size) stage2([...ticked]); else if (!held) stage2(ticked.size ? [...ticked] : [r.x]); }
+              else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const all = [...list.querySelectorAll(".lg-pk-row")], i = all.indexOf(row), n = all[i + (e.key === "ArrowDown" ? 1 : -1)]; if (n) n.focus(); else if (e.key === "ArrowUp") q.focus(); }
+            });
+            kids.push(row);
+          }
+          if (!hit.length) kids.push(h("div.st-none", rows.length ? "Nothing matches." : when ? "Nothing here can set something off. Place one in Objects first." : same ? "Nothing else here can do that. Place another in Objects first." : "Nothing here can be changed. Place one in Objects first."));
+          else if (hit.length > MAXR) kids.push(h("div.st-none", `${hit.length - MAXR} more: type to narrow it down.`));
+          list.replaceChildren(...kids);
+        };
+        let qt = 0;
+        q.addEventListener("input", () => { clearTimeout(qt); qt = setTimeout(draw, 100); });
+        q.addEventListener("keydown", (e) => { if (e.key === "ArrowDown") { e.preventDefault(); const f = list.querySelector(".lg-pk-row"); if (f) f.focus(); } else if (e.key === "Enter" && e.ctrlKey && ticked.size) { e.preventDefault(); stage2([...ticked]); } });
+        list.addEventListener("pointerover", (e) => { const b = e.target.closest ? e.target.closest("[data-h]") : null; hoverTo(b ? b.dataset.h : null); });
+        list.addEventListener("pointerleave", () => hoverTo(null));
+        next.onclick = () => { if (ticked.size) stage2([...ticked]); };
+        pick3d.onclick = () => {
+          closeMenu();
+          pickIn3D(when ? "Click what sets it off. Ctrl+click adds more." : "Click what it changes. Ctrl+click adds more.", (x) => (rows.some((r) => r.x === x) ? true : when ? `The ${nm(x)} can't set anything off` : `Nothing happens to the ${nm(x)}`),
+            (xs) => reopen(xs), { many: true });
+        };
+        body.append(q, list, h("div.lg-pk-foot", pick3d, h("span.lg-grow"), next));
+        draw();
+        paintNext();
+        setTimeout(() => { if (q.isConnected) q.focus(); }, 0);
+      };
+      // (what they do: the kinds every picked object offers; triggers of 2+ objects: Any / All)
+      const stage2 = (xs) => {
+        const as = xs.map((x) => obj(x)).filter(Boolean);
+        if (!as.length) return;
+        if (when) {
+          const ks = (B.kindsOf(as[0]) || []).filter((k) => as.every((a) => (B.kindsOf(a) || []).includes(k)) && (B.data.combos || []).some((c) => c.when === k && c.buildable));
+          let J = join || (as.every((a) => (B.kindsOf(a) || [])[0] === "enemies") ? "all" : "any");
+          const go = (k) => { closeMenu(); done(xs.map((x) => ({ kind: k, on: [x], needs: "all", who: null, flag: foeStart(k, [x]), not: false })), J); };
+          if (!ks.length) { toast(`They have nothing in common: pick them one at a time.`, "warn", { ms: 6000 }); return; }
+          if (ks.length === 1 && xs.length === 1) { go(ks[0]); return; }
+          body.replaceChildren();
+          head.querySelector(".lg-pk-t").textContent = xs.length > 1 ? `When each of the ${xs.length}…` : `When the ${nm(xs[0])}…`;
+          if (xs.length > 1 && !join) {
+            const seg = h("div.lg-seg.teal.lg-pk-join", { role: "group", "aria-label": "Joined with" });
+            const paintJ = () => { for (const b of seg.children) b.setAttribute("aria-pressed", String(b.dataset.j === J)); };
+            for (const [j, t] of [["any", "Any"], ["all", "All"]]) seg.append(h("button", { type: "button", "data-j": j, "data-k": `logic-pick-join-${j}`, title: j === "any" ? "Any one of them sets it off" : "It waits for all of them", onclick: () => { J = j; paintJ(); } }, t));
+            paintJ();
+            body.append(h("div.lg-pk-jrow", h("span.lg-pk-sub", "Joined with"), seg));
+          }
+          const type = as[0].type;
+          for (const k of ks) body.append(menuItem(h("span.st-mi", wiEl(k), kindItem(k, type)), () => go(k), { keepOpen: true, cls: "lg-pk-verb" }));
+          return;
+        }
+        // (a step: the things every picked object can do. One object: its own menu, with what the build refuses greyed in its words and a step another rule
+        // has said: chooseThen)
+        if (xs.length === 1 && !same) { closeMenu(); done(xs, null); return; }
+        const lists = as.map((a) => (B.slotsOf(a) || []).map((s) => s.then));
+        const common = (same ? [same.then] : lists[0] || []).filter((t) => lists.every((l) => l.includes(t)));
+        if (!common.length) { toast("They have nothing in common: pick them one at a time.", "warn", { ms: 6000 }); return; }
+        if (common.length === 1) { closeMenu(); done(xs, common[0]); return; }
+        body.replaceChildren();
+        head.querySelector(".lg-pk-t").textContent = xs.length > 1 ? `The ${xs.length} objects…` : `The ${nm(xs[0])}…`;
+        let told = false;
+        for (const t of common) {
+          if (FOE_SET.has(t) && !told) { told = true; body.append(menuHead(xs.length > 1 ? "Tell them…" : "Tell it…")); }
+          body.append(menuItem(h("span.st-mi", wiEl(fxOf(t).icon), ORDER_SET.has(t) ? ORDERS[t].menu : cap(sayOf(t, xs.length)) || "Teleports Link here"), () => { closeMenu(); done(xs, t); }, { cls: "lg-pk-verb" }));
+        }
+      };
+      const reopen = (xs) => { picker(anchor, { mode, title, done, same, tabs, keep, join, onLink, _xs: xs }); };
+      stage1();
+      if (_xs) stage2(_xs);      // (picked in 3D: straight on to what they do)
+    }, { cls: "st-menu lg-pick", width: Math.min(360, innerWidth - 24), focus: false });
+  }
   // WHAT CAN SET A STORY OFF: New's builder card and its menu, Add trigger. Each {k, icon, short (a builder button), long (a menu item), title?, fn(anchor)};
   // add(term) gets the Trigger picked. `load`: Link entering the area is offered (it can't join other Triggers in a cutscene: cutWhy); `say`: Pick in 3D's bar
-  function whenChoices(add, { load = true, say = "Click what sets it off." } = {}) {
-    const term = (k, x) => ({ kind: k, on: [x], needs: "all", who: null, flag: foeStart(k, [x]), not: false });
+  // (`addAll(terms, join)`: several objects picked at once, "When these 3 are defeated"; else each its own add)
+  function whenChoices(add, { load = true, say = "Click what sets it off. Ctrl+click adds more.", addAll = null } = {}) {
     const free = (kind, o = {}) => ({ kind, on: [], needs: "all", who: null, flag: null, not: false, ...o });
-    const kindOf = (a, x) => kindMenu(a && a.isConnected ? a : win.el, x, (k) => add(term(k, x)));
-    const out = [
-      { k: "pick", icon: "pick", short: "Pick in 3D", long: "An object: pick it in 3D", fn: (a) => pickIn3D(say, (x) => (B.canWire(obj(x)) ? true : `The ${nm(x)} can't set anything off`), (x) => kindOf(a, x)) },
-      { k: "find", icon: "find", short: "Find object", long: "An object: find it…", fn: (a) => listMenu(a, "When…", sourceRows(), (x) => kindOf(a, x)) },
-    ];
+    const all = addAll || ((terms) => { for (const t of terms) add(t); });
+    // (what is selected in 3D and can set something off: one click, "When these 3 are defeated" (decision 2: start from the selection))
+    const sel = selection().filter((x) => { const a = obj(x); return a && B.canWire && B.canWire(a); });
+    const out = sel.length ? [{ k: "sel", icon: "pick", short: sel.length > 1 ? `Selected (${sel.length})` : "Selected", long: `The selected: ${countNamesOf(sel)}`, title: `When ${countNamesOf(sel)}…`,
+      fn: (a) => picker(a, { mode: "when", title: "When…", done: all, _xs: sel }) }] : [];
+    out.push(
+      { k: "pick", icon: "pick", short: "Pick in 3D", long: "An object: pick it in 3D", fn: (a) => pickIn3D(say, (x) => (B.canWire(obj(x)) ? true : `The ${nm(x)} can't set anything off`), (xs) => picker(a, { mode: "when", title: "When…", done: all, _xs: xs }), { many: true }) },
+      { k: "find", icon: "find", short: "Find", long: "An object: find it…", fn: (a) => picker(a, { mode: "when", title: "When…", done: all, onLink: load ? (b) => linkMenu(b, add, true) : null }) });
     if (load) out.push({ k: "load", icon: "load", short: "Link enters", long: "Link enters the area", fn: () => add(free("load")) });
     out.push({ k: "talk", icon: "talk", short: "Talked to", long: "Link has talked to…", fn: (a) => talkMenu(a, (who) => add(free("talk", { who }))) },
       { k: "flag", icon: "flag", short: "Flag set", long: "A flag is set…", fn: (a) => flagMenu(a, (flag, not) => add(free("flag", { flag, not }))) },
@@ -1631,8 +2134,12 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   // a story begun with this When: a draft, the builder's next step (the rest step back until it has a step); `then` ({target, then}): that Then at once
   function newWhen(when, then = null) {
     endBuild(false);
-    const st = { key: whenKey(when), when, rows: [], draft: true };
-    if (then) { if (addThen(st, then.target, then.then)) { flashKey = st.key; filterSel = null; } queue(); return; }
+    // (a When a rule has as its own already: that rule, picked; nothing new made)
+    const same = model().list.find((s) => s.kept && whenKey(s.when) === whenKey(when));
+    const st = same || { key: whenKey(when), when, rows: [], draft: true };
+    // (`then.targets`: several objects at once, the sheet's "Same for these": one step of them all)
+    if (then) { if (then.targets ? addSteps(st, then.targets, then.then) : addThen(st, then.target, then.then)) { if (!flashKey) flashKey = st.key; filterSel = null; } queue(); return; }
+    if (same) { flashKey = same.key; filterSel = null; query = ""; if (searchEl) searchEl.value = ""; queue(); return; }
     flashKey = freshKey = addDraft(when);
     filterSel = null;
     query = ""; if (searchEl) searchEl.value = "";
@@ -1660,7 +2167,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   function builder() {
     if (buildEl) return buildEl;
     const close = h("button.z-ibtn.st-dots.st-bx", { type: "button", title: "Close (Esc)", "aria-label": "Close", "data-k": "story-build-x", onclick: () => endBuild() }, wiEl("x"));
-    const grid = h("div.st-choices", ...whenChoices((t) => newWhen(normWhen([t], "all"))).map((c) => {
+    const grid = h("div.st-choices", ...whenChoices((t) => newWhen(normWhen([t], "all")), { addAll: (terms, J) => newWhen(normWhen(terms, J)) }).map((c) => {
       const b = h("button.st-choice", { type: "button", "data-k": `story-new-${c.k}`, "aria-label": c.long, title: c.title || c.long, style: `--kc:${WHEN_KINDS[c.k] ? kindColor(c.k) : "#3fc1b0"}` }, wiEl(c.icon), h("span.st-cn", c.short));
       b.onclick = () => c.fn(b);
       return b;
@@ -1676,12 +2183,12 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     if (ro()) return;
     openMenu(anchor, (box) => {
       box.append(menuHead("When…"));
-      for (const c of whenChoices((t) => newWhen(normWhen([t], "all"), then))) box.append(choiceItem(c, anchor));
+      for (const c of whenChoices((t) => newWhen(normWhen([t], "all"), then), { addAll: (terms, J) => newWhen(normWhen(terms, J), then) })) box.append(choiceItem(c, anchor));
     }, { cls: "st-menu" });
   }
   function talkMenu(anchor, pick) {
     castOf();
-    const anc = anchor && anchor.isConnected ? anchor : win.el;
+    const anc = anyAnchor(anchor);
     openMenu(anc, (box) => {
       const all = people(), game = gamePeople(), here = String(store().scope || "");
       // (your people here first, then the ones in other areas by the place's name; two of one name here say which (1 of 2) and a hovered row outlines its
@@ -1715,7 +2222,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     }, { cls: "st-menu st-listmenu", width: 300, onClose: () => hoverTo(null) });
   }
   function flagMenu(anchor, pick, { act = false } = {}) {      // (act: a flag a step sets or clears, so no "Not set")
-    const anc = anchor && anchor.isConnected ? anchor : win.el;
+    const anc = anyAnchor(anchor);
     openMenu(anc, (box) => {
       box.append(menuHead("Flag"));
       const inp = h("input.z-input.st-lq", { type: "text", placeholder: "A flag's name", "aria-label": "Flag name", "data-k": "story-flag-in", maxlength: "80", spellcheck: "false" });
@@ -1748,19 +2255,70 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       box.append(inp, act ? null : h("label.st-not", not, "Not set (while it is not set)"), why, ok, list);
     }, { cls: "st-menu st-listmenu", width: 300 });
   }
-  // + Add trigger: another thing that sets the story off (joined with the story's join; a second enemy beside an enemy means all of them)
+  // + Add trigger: more things that set the rule off, one or several in one pick (joined with the rule's join; a second enemy beside an enemy means all of them;
+  // several picked at once: the join the picker shows). One undo step
   function alsoMenu(anchor, st) {
-    const join = (t) => (st.when.terms.length > 1 ? st.when.join : st.when.terms.every((u) => u.kind === "enemies") && t.kind === "enemies" ? "all" : "any");
-    const add = (t) => { const when = normWhen([...st.when.terms, t], join(t)); if (whenKey(when) === st.key) { toast("It already waits for that.", "info", { ms: 3000 }); return; } flashKey = whenKey(when); rewhen(st, when, "Add trigger"); };
-    openMenu(anchor, (box) => {
-      box.append(menuHead("Add trigger"));
-      for (const c of whenChoices(add, { load: false, say: "Click what else sets it off." })) box.append(choiceItem(c, anchor));
+    const own = new Set(st.when.terms.flatMap((t) => t.on));
+    const add = (terms, J) => addTriggers(st, terms, J);
+    picker(anchor, { mode: "when", title: "Add triggers", keep: own, join: st.when.terms.length > 1 ? st.when.join : null, done: add, onLink: (a) => linkMenu(a, (t) => add([t], "any"), false) });
+  }
+  // more triggers for a rule, with its join (a second enemy beside an enemy: all of them; else any; two or more already: the rule's). One undo step
+  function addTriggers(st, terms, J) {
+    const join = st.when.terms.length > 1 ? st.when.join : terms.length > 1 ? J : st.when.terms.every((u) => u.kind === "enemies") && terms.every((t) => t.kind === "enemies") ? "all" : st.when.terms.length ? "any" : J;
+    const when = normWhen([...st.when.terms, ...terms], join);
+    if (whenKey(when) === whenKey(st.when)) { toast("It already waits for that.", "info", { ms: 3000 }); return false; }
+    return rewhen(st, when, terms.length > 1 ? "Add triggers" : "Add trigger");
+  }
+  // the picker's Link tab: Link entering the area (not with other Triggers of a cutscene: cutWhy), his state
+  function linkMenu(anchor, add, load = true) {
+    openMenu(anyAnchor(anchor), (box) => {
+      box.append(menuHead("Link"));
+      if (load) box.append(menuItem(h("span.st-mi", wiEl("load"), "Link enters the area"), () => add({ kind: "load", on: [], needs: "all", who: null, flag: null, not: false })));
+      box.append(menuItem(h("span.st-mi", wiEl("check"), "Link's state…"), () => checkPick(anchor, (spec) => add({ kind: "check", on: [], needs: "all", who: null, flag: spec, not: false })), { title: "His hearts, rupees, tokens or ammo; his age; day or night; the Iron Boots" }));
     }, { cls: "st-menu" });
+  }
+  // several steps in one pick (decision 2: "tie five things to one switch in one pick"): every one checked first, all or nothing, then one undo step. An object whose
+  // step another rule has: this rule's triggers are added there ("Add trigger there"), said in the toast
+  function addSteps(st, xs, then, amount = null, opts = null, at = null) {
+    if (ro() || !xs.length) return false;
+    const srcs = sourcesOf(st);
+    if (!srcs.length) return false;
+    for (const x of xs) for (const s of srcs) { const why = srcWhy(s, x, then); if (why) { toast(`Can't: ${nm(x)}: ${why}.`, "warn", { ms: 7000 }); return false; } }
+    const there = xs.filter((x) => { const o = slotStory(x, then, amount); return o && o.key !== st.key; });
+    for (const x of there) { const o = slotStory(x, then, amount); if (o.when.terms.length > 1 && o.when.join === "all") { toast(`Can't: the ${nm(x)} is in “${titleOf(o)}”, which waits for all of its triggers. Add it alone and move it here.`, "warn", { ms: 9000 }); return false; } }
+    const said = ORDER_SET.has(then) ? orderSay(then, amount, xs.length > 1) : sayOf(then, xs.length);
+    let ok = false;
+    ruleStep(st, `Then: ${xs.length} objects ${said}`, () => {
+      for (const x of xs) {
+        const o = slotOpts(x, then, amount);
+        for (const s of srcs) ok = wireSrc(s, x, then, amount) || ok;
+        if (there.includes(x)) { if (changes.slotNeeds) changes.slotNeeds(x, then, "any", amtOpt(then, amount)); }
+        else if (srcs.length > 1 && changes.slotNeeds) changes.slotNeeds(x, then, st.when.join, amtOpt(then, amount));
+        if (opts) putOpts(x, then, { ...opts, amount });      // (Same for others: its time and options, so they are one row)
+        else if (o) putOpts(x, then, o);
+        if (!there.includes(x) && !opts) waitAt(st, x, then, amount, at, !!o);
+      }
+      return ok;
+    });
+    if (ok) {
+      madeRule(st);
+      if (!flashKey) flashKey = st.key;
+      const mine = xs.filter((x) => !there.includes(x));
+      toast(`${cap(mine.length ? `${countNamesOf(mine)} ${ORDER_SET.has(then) ? orderSay(then, amount, mine.length > 1) : sayOf(then, mine.length)} when ${whenSay(st.when)}.` : "")}${there.length ? ` ${countNamesOf(there)}: this rule's trigger added in ${there.length > 1 ? "their rules" : `“${titleOf(slotStory(there[0], then, amount))}”`}.` : ""}`.trim(),
+        "info", { ms: there.length ? 9000 : 5000, actions: undoAction() });
+    }
+    return ok;
+  }
+  const countNamesOf = (xs) => (xs.length > 3 ? `${xs.length} objects` : xs.map(nm).join(xs.length === 2 ? " and " : ", "));
+  // SAME FOR OTHERS (a step's copy tool): the picker of the objects that can do that very thing; the ticked ones join the same line (its time and options)
+  function sameFor(anchor, st, r) {
+    const o = r.items[0] ? slotOpts(r.items[0].target, r.then, r.amount) : null;
+    picker(anchor, { mode: "then", title: "Same for others", same: { then: r.then }, tabs: false, keep: new Set(r.targets), done: (xs) => addSteps(st, xs, r.then, r.amount, o) });
   }
   function storyMenu(anchor, st, rename = null) {
     openMenu(anchor, (box) => {
       box.append(menuHead("Rule"));
-      if (rename && !ro() && changes.setStoryName) box.append(menuItem(h("span.st-mi", wiEl("pencil"), "Rename"), () => rename()));
+      if (rename && !ro() && changes.setRuleName && st.id) box.append(menuItem(h("span.st-mi", wiEl("pencil"), "Rename"), () => rename()));
       const objs = [...objectsOf(st)].filter((x) => obj(x));
       if (objs.length) box.append(menuItem(h("span.st-mi", wiEl("pick"), "Select its objects"), () => { quietSel = true; if (editor.select) editor.select(objs); quietSel = false; }));
       if (!ro()) {
@@ -1769,15 +2327,16 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       }
     }, { cls: "st-menu", alignRight: true });
   }
+  // a rule deleted: its wires and its place in the list, one undo step (a draft of this browser: let go)
   function removeStory(st) {
-    const unname = () => (storyName(st) && changes.setStoryName ? !!changes.setStoryName(st.key, "") : false);
-    if (st.draft && !st.rows.length) { dropDraft(st.key); unname(); queue(); return; }
+    if (st.draft && !st.kept) { dropDraft(st.key); queue(); return; }
     const items = st.rows.flatMap((r) => r.items);
-    if (step("Delete rule", () => { const a = dropSlots(st, items); if (a) unname(); return a; })) toast("Rule deleted. Its objects stay.", "info", { ms: 5000, actions: undoAction() });
+    if (step("Delete rule", () => { let a = dropSlots(st, items); if (st.id && changes.removeRule) a = !!changes.removeRule(st.id) || a; return a; })) toast("Rule deleted. Its objects stay.", "info", { ms: 5000, actions: undoAction() });
   }
+  // a step taken off (or one of its objects): the rule stays, "Nothing happens yet" when it was the last
   function dropRow(st, r, only = null) {
     const items = only ? r.items.filter((it) => it.target === only) : r.items;
-    if (step(only ? `Take ${nm(only)} off` : "Take it off", () => dropSlots(st, items))) toast(`${only ? nm(only) : "It"} taken off. Objects stay.`, "info", { ms: 4000, actions: undoAction() });
+    if (ruleStep(st, only ? `Take ${nm(only)} off` : "Take it off", () => dropSlots(st, items))) toast(`${only ? nm(only) : "It"} taken off. Objects stay.`, "info", { ms: 4000, actions: undoAction() });
   }
   function rowMenu(anchor, st, r) {
     openMenu(anchor, (box) => {
@@ -1798,7 +2357,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
           const x = r.targets[0], kinds = (B.kindsOf(ks[0]) || []).filter((k) => MAKES[r.then].includes(k) && (B.data.combos || []).some((c) => c.when === k && c.buildable));
           if (kinds.length) {
             box.append(menuHead("Then, when it…"));
-            for (const k of kinds) box.append(menuItem(h("span.st-mi", wiEl(k), kindItem(k, ks[0].type).replace(/^(?!Link )./, (c) => c.toLowerCase())), () => { flashKey = addDraft(normWhen([{ kind: k, on: [x], needs: "all", who: null, flag: foeStart(k, [x]), not: false }], "all")); filterSel = null; queue(); }));
+            for (const k of kinds) box.append(menuItem(h("span.st-mi", wiEl(k), kindItem(k, ks[0].type).replace(/^(?!Link )./, (c) => c.toLowerCase())), () => { flashKey = addDraft(normWhen([{ kind: k, on: [x], needs: "all", who: null, flag: foeStart(k, [x]), not: false }], "all"), st.id); filterSel = null; queue(); }));
           }
         }
         box.append(menuItem(h("span.st-mi", wiEl("bin"), "Take it off"), () => dropRow(st, r), { cls: "danger", title: "The object leaves this rule but stays in the map" }));
@@ -1830,19 +2389,19 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     }, { cls: "st-menu" });
   }
   function reThen(st, r, then) {
-    const srcs = sourcesOf(st);
+    const srcs = itemSources(st, r);      // (its own extra causes go with it)
     for (const it of r.items) for (const s of srcs) {
       const why = s.from === null ? freeWhy(s.kind, then) : (() => { const c = B.wireCheck(s.from, it.target, then, s.kind, s.flag || null); return c.ok || c.already ? null : c.why || "The build refuses it"; })();
       if (why && !/Already wired to this object's other slot|Already/.test(why)) { toast(`Can't: ${why}.`, "warn", { ms: 7000 }); return; }
     }
     const amt = ORDER_NUM.has(then) ? (then === CHANNEL_THEN) === (r.then === CHANNEL_THEN) && r.amount || AMT(then)[0] : null;      // (a channel is no amount: each its own)
     let ok = false;
-    step(`Instead: ${ORDER_SET.has(then) ? orderSay(then, amt, r.targets.length > 1) : sayOf(then, r.targets.length)}`, () => {
+    ruleStep(st, `Instead: ${ORDER_SET.has(then) ? orderSay(then, amt, r.targets.length > 1) : sayOf(then, r.targets.length)}`, () => {
       for (const it of r.items) {
         const o = slotOpts(it.target, it.then, it.amount);
         for (const s of srcs) unwireSrc(s, it.target, it.then, it.amount);
         for (const s of srcs) ok = wireSrc(s, it.target, then, amt) || ok;
-        if (srcs.length > 1 && changes.slotNeeds) changes.slotNeeds(it.target, then, st.when.join, amtOpt(then, amt));
+        if (srcs.length > 1 && changes.slotNeeds) changes.slotNeeds(it.target, then, (r.extra || []).length ? r.join : st.when.join, amtOpt(then, amt));
         if (o && WAIT_OK.has(then)) putOpts(it.target, then, { ...o, amount: amt, camera: false, scene: then === "chest_appear" ? o.scene : true });
       }
       return ok;
@@ -1912,26 +2471,297 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       if (JSON.stringify(clean) !== JSON.stringify(row.steps)) setSteps(row.id, clean, "The camera doesn't show it");
     }
   }
+  // THE OBJECT'S SHEET (decision 4; the study's section 6): everything one object does, two lenses on the same rules. "Sets off": a line per rule it starts
+  // ("When it is defeated → Small Chest appears, Keese appears · Clear the room"), then a pill for each thing it can do that no rule uses yet (one click starts that
+  // rule). "Done to it": a line per thing done to it, all its causes together, named by the rule each comes from, "+ also when" on it (the card's own picker);
+  // filmed by a cutscene's shot; then a pill for each thing that can be done to it and is not yet. From a chip's click, Properties' Logic button, the 3D selection.
+  // Worked out from the model when it is painted (one pass over the rules; the model is made once per change)
+  let sheetX = null, sheetCache = null;
+  // THE 3D LINES (decision 4): only the picked rule's, or the sheet's object's, while the page stands aside to show them (wires.js only); null: as before
+  function showLines(keys) { const W = editor.maker && editor.maker.wires; if (W && "only" in W) W.only = keys && keys.size ? keys : null; }
+  const ruleLines = (st) => new Set(st ? st.rows.filter((r) => r.type === "slot").flatMap((r) => r.targets.map((x) => `${x}|${r.then}`)) : []);
+  function objectLines(x) {
+    const S0 = sheetOf(x, model()), out = new Set();
+    for (const d of S0.done) out.add(`${x}|${d.r.then}`);
+    for (const s of S0.sets) for (const r of s.extra ? [s.r] : s.st.rows) if (r && r.type === "slot") for (const y of r.targets) out.add(`${y}|${r.then}`);
+    return out;
+  }
+  // (`x`: one object, or a list of them: two or more, the sheet for several)
+  function openSheet(x) {
+    if (Array.isArray(x)) { const xs = [...new Set(x.map(String))]; if (!xs.length) return; x = xs.length === 1 ? xs[0] : xs; }
+    if (!x) return;
+    sheetX = Array.isArray(x) ? x : String(x);
+    sheetCache = null;
+    if (host && host.sheet) host.sheet(sheetX);
+    queue();
+    if (isOpen()) paint();
+  }
+  function closeSheet() { if (!sheetX) return; sheetX = null; sheetCache = null; if (host && host.sheet) host.sheet(null); if (isOpen()) paint(); }
+  function sheetOf(x, m) {
+    const sets = [], done = [], shot = [];
+    for (const st of m.list) {
+      const own = st.when.terms.find((t) => t.on.includes(x));
+      if (own) sets.push({ st, t: own, extra: false });
+      st.rows.forEach((r) => {
+        const ex = (r.extra || []).find((t) => t.on.includes(x));
+        if (ex && !own) sets.push({ st, t: ex, extra: true, r });
+        if (r.type === "slot" && r.targets.includes(x)) done.push({ st, r });
+        if (r.steps && r.steps.some((s) => "look" in s && (String(s.look) === x || (s.acts || []).map(String).includes(x)))) shot.push({ st, r });
+      });
+    }
+    return { sets, done, shot };
+  }
+  function sheetEl(x) {
+    const m = model(), a = obj(x), S0 = sheetOf(x, m);
+    const sig = JSON.stringify([x, !!a, ro(), epoch, S0.sets.map((s) => [s.st.key, termKey(s.t)]), S0.done.map((d) => [d.st.key, d.r.then, d.r.t, (d.r.extra || []).map(termKey)]), S0.shot.map((s) => s.st.key), m.list.length]);
+    if (sheetCache && sheetCache.sig === sig && sheetCache.m === m) return sheetCache.el;
+    const kc = kindColorOf(x), n = a ? nm(x) : "Deleted object", where = twinOf(x), uses = new Set([...S0.sets, ...S0.done, ...S0.shot].map((y) => y.st.key)).size;
+    const kit = (() => { try { const k = a && changes.kitPieceOf ? changes.kitPieceOf(a.type) : null; return k && k.tab ? k.tab[0].toUpperCase() + k.tab.slice(1) : null; } catch (e) { return null; } })();
+    const sub = [kit, where, !a ? "Deleted from the map" : uses ? `in ${uses} ${uses === 1 ? "rule" : "rules"}` : "in no rule yet"].filter(Boolean).join(" · ");
+    const icon = a && B.canWire && B.canWire(a) ? (B.kindsOf(a) || [])[0] : a && B.slotsOf && (B.slotsOf(a) || [])[0] ? fxOf(B.slotsOf(a)[0].then).icon : "plus";
+    const close = h("button.z-ibtn", { type: "button", title: "Close (Esc)", "aria-label": "Close", "data-k": "sheet-close", onclick: () => closeSheet() }, wiEl("x"));
+    const show = a ? h("button.lg-btn.sm", { type: "button", "data-k": "sheet-show", title: "Steps the page aside: the object in 3D, its lines drawn", onclick: () => { showLines(objectLines(x)); goTo(x); } }, wiEl("eye"), "Show in 3D") : null;
+    const head = h("div.sh-head", { style: `--kc:${kc}` }, h("span.sh-big", wiEl(icon || "plus")), h("div.sh-name", h("b", { title: n }, n), h("span", { title: sub }, sub)), show, close);
+    const link = (st) => h("button.sh-rule", { type: "button", "data-k": "sheet-rule", "data-key": st.key, title: `Go to “${titleOf(st)}”`, onclick: () => { closeSheet(); goRule(st.key); } }, titleOf(st));
+    const ruleSteps = (st) => { const t = st.rows.slice(0, 3).map((r) => (r.type === "slot" ? rowText(r) : r.type === "sound" ? rowText(r) : "a cutscene")).join(", "); return st.rows.length ? `${cap(t)}${st.rows.length > 3 ? ` +${st.rows.length - 3}` : ""}` : "Nothing happens yet"; };
+    // sets off
+    const setsBox = h("div.sh-lines");
+    for (const s of S0.sets) {
+      const w = NO_PIECE.has(s.t.kind) ? termWords(s.t) : kindLabel(s.t.kind, (a || {}).type).replace(/^It /, "it ").replace(/…$/, "");
+      setsBox.append(h("div.sh-line", { "data-k": "sheet-sets" }, h("span.sh-what", wiEl(s.t.kind), h("span", `When ${w}${s.extra ? " (also)" : ""}`)), h("span.sh-by", wiEl("arrow"), h("span", ruleSteps(s.st))), link(s.st)));
+    }
+    const usedK = new Set(S0.sets.map((s) => s.t.kind));
+    const freeK = a && B.canWire && B.canWire(a) ? (B.kindsOf(a) || []).filter((k) => !usedK.has(k) && (B.data.combos || []).some((c) => c.when === k && c.buildable)) : [];
+    if (!ro() && freeK.length) setsBox.append(h("div.sh-unused", ...freeK.map((k) => h("button.st-add", { type: "button", "data-k": "sheet-start", title: "A new rule that starts from this", onclick: () => { closeSheet(); startStory(x, k); } }, wiEl("plus"), `When ${kindLabel(k, a.type).replace(/^It /, "it ").replace(/…$/, "")}`))));
+    if (!S0.sets.length && !freeK.length) setsBox.append(h("div.sh-none", a && B.canWire && B.canWire(a) ? "It sets nothing off yet." : "This object can't set anything off."));
+    // done to it
+    const doneBox = h("div.sh-lines");
+    for (const d of S0.done) {
+      const r = d.r, causes = { terms: [...d.st.when.terms.filter((t) => !(r.missing || []).some((u) => termKey(u) === termKey(t))), ...(r.extra || [])], join: (r.extra || []).length ? r.join : d.st.when.join };
+      const verb = ORDER_SET.has(r.then) ? orderSay(r.then, r.amount) : sayOf(r.then, 1, r.how);
+      const add = ro() ? null : h("button.st-alsoadd", { type: "button", "data-k": "sheet-also", title: "Another cause for this: it also happens when…" }, wiEl("plus"), "also when");
+      if (add) add.onclick = (e) => { e.stopPropagation(); alsoPick(add, d.st, r); };
+      doneBox.append(h("div.sh-line", { "data-k": "sheet-done" }, h("span.sh-what", wiEl(fxOf(r.then).icon), h("span", cap(verb || "Teleports Link here"))),
+        h("span.sh-by", h("span", `when ${causes.terms.length ? whenSay(causes) : "nothing"}${r.t ? ` · ${fmtAfter(r.t)}` : ""}`), add), link(d.st)));
+    }
+    for (const s of S0.shot) doneBox.append(h("div.sh-line", { "data-k": "sheet-shot" }, h("span.sh-what", wiEl("camera"), h("span", "Filmed")), h("span.sh-by", h("span", "the camera shows it")), link(s.st)));
+    const usedT = new Set(S0.done.map((d) => d.r.then));
+    const freeT = a && B.slotsOf ? (B.slotsOf(a) || []).filter((s) => !usedT.has(s.then)) : [];
+    if (!ro() && freeT.length) {
+      const pills = freeT.slice(0, 12).map((s) => {
+        const b = h("button.st-add", { type: "button", "data-k": "sheet-make", title: `A new rule: what makes the ${n} ${ORDER_SET.has(s.then) ? ORDERS[s.then].bare || ORDERS[s.then].menu : sayOf(s.then, 1)}?` }, wiEl("plus"), ORDER_SET.has(s.then) ? ORDERS[s.then].menu.replace(/…$/, "") : cap(sayOf(s.then, 1)) || "Teleport Link here");
+        b.onclick = () => newMenu(b, { target: x, then: s.then });
+        return b;
+      });
+      doneBox.append(h("div.sh-unused", ...pills));
+    }
+    if (!S0.done.length && !S0.shot.length && !freeT.length) doneBox.append(h("div.sh-none", a && B.slotsOf && (B.slotsOf(a) || []).length ? "No rule changes it yet." : "Nothing can be done to this object."));
+    const el = h("section.st-sheet", { "data-k": "logic-sheet", "data-h": x, style: `--kc:${kc}` }, head,
+      h("div.sh-sec", h("div.st-lab", h("span", "Sets off"), helpMark("Rules this object starts. One click on a + starts a new rule from it.")), setsBox),
+      h("div.sh-sec", h("div.st-lab", h("span", "Done to it"), helpMark("Everything rules do to this object, with what sets each off and the rule it is in. The game keeps one set of triggers for each thing done: + also when adds another.")), doneBox));
+    sheetCache = { sig, el, m };
+    return el;
+  }
   // a story with its first source and kind
   function startStory(x, k) { flashKey = addDraft(normWhen([{ kind: k, on: [x], needs: "all", who: null, flag: foeStart(k, [x]), not: false }], "all")); filterSel = null; queue(); }
 
+  // ---- THE PAGE'S OBJECTS LIST (the study's section 3, the Rules | Objects switch; a design decision, 2026-12-02): every object that takes part in a rule (and,
+  // with words typed in Find, every object that could), its kind and its part: "sets off 2 · 3 done to it". Worked out once per change of the model
+  // (one pass over the rules), never per paint or per row
+  const TAB_NAME = { enemies: "Enemies", switches: "Switches", logic: "Logic Boxes", doors: "Doors", platforms: "Platforms", climbing: "Climbing", hazards: "Hazards", treasure: "Treasure",
+    props: "Props", plants: "Plants", buildings: "Buildings", structures: "Structures", cliffs: "Cliffs", people: "People" };
+  // (an object's kind, as the Toolbox names it, and its colour: kindColorOf's own way, its name too)
+  // (by its type, kept while the kit and the wire rules are the same: a kind never changes with an edit, so 6,000 objects are looked at once, not once a change)
+  let kiMemo = { kit: null, data: null, m: new Map() };
+  function kindInfo(x) {
+    const a = obj(x);
+    if (!a) return { label: "Missing", color: "#ee6b6b" };
+    const kit = editor.maker && editor.maker.kit;
+    if (kiMemo.kit !== kit || kiMemo.data !== B.data) kiMemo = { kit, data: B.data, m: new Map() };
+    const k0 = `${a.type}|${a.added ? 1 : 0}`;
+    let v = kiMemo.m.get(k0);
+    if (!v) { v = kindInfoOf(a); v.icon = iconOfA(a); kiMemo.m.set(k0, v); }
+    return v;
+  }
+  function kindInfoOf(a) {
+    let tab = null;
+    try { const k = changes.kitPieceOf ? changes.kitPieceOf(a.type) : null; tab = k && k.tab && K[k.tab] ? k.tab : null; } catch (e) { tab = null; }
+    if (tab) return { label: TAB_NAME[tab] || cap(tab), color: K[tab] };
+    const w = B.canWire && B.canWire(a) ? (B.kindsOf(a) || [])[0] : null;
+    if (w && WHEN_KINDS[w]) return { label: WHEN_KINDS[w][0], color: WHEN_KINDS[w][1] };
+    const s = (B.slotsOf ? B.slotsOf(a) : [])[0], t = s && (THEN_TAB[s.then] || (FOE_SET.has(s.then) ? "enemies" : null));
+    return t ? { label: TAB_NAME[t] || cap(t), color: K[t] } : { label: "Other", color: "#8a93a6" };
+  }
+  const iconOfA = (a) => (a && B.canWire && B.canWire(a) ? (B.kindsOf(a) || [])[0] || "plus" : a && B.slotsOf && (B.slotsOf(a) || [])[0] ? fxOf(B.slotsOf(a)[0].then).icon : "plus");
+  const iconOf = (x) => { const a = obj(x); return a ? kindInfo(x).icon : "plus"; };
+  let roleMemo = { m: null, ep: -1, map: null };
+  function objectRoles(m = model()) {
+    if (roleMemo.m === m && roleMemo.ep === epoch) return roleMemo.map;
+    const map = new Map(), get = (x) => { let e = map.get(x); if (!e) map.set(x, (e = { sets: new Set(), done: 0, rules: new Set() })); return e; };
+    for (const st of m.list) {
+      for (const t of st.when.terms) for (const x of t.on) { const e = get(String(x)); e.sets.add(st.key); e.rules.add(st.key); }
+      for (const r of st.rows) {
+        for (const t of r.extra || []) for (const x of t.on) { const e = get(String(x)); e.sets.add(st.key); e.rules.add(st.key); }
+        if (r.type === "slot") for (const x of r.targets) { const e = get(x); e.done++; e.rules.add(st.key); }
+        if (r.steps) for (const s of r.steps) if ("look" in s) { const e = get(String(s.look)); e.done++; e.rules.add(st.key); }
+      }
+    }
+    roleMemo = { m, ep: epoch, map };
+    return map;
+  }
+  let olMemo = null;
+  function objectList(q = "") {
+    const m = model(), qq = String(q || "").trim().toLowerCase();
+    if (olMemo && olMemo.m === m && olMemo.ep === epoch && olMemo.q === qq) return olMemo.out;
+    const R = objectRoles(m), xs = new Set(R.keys());
+    if (qq) { for (const r of sourceRows()) xs.add(r.x); for (const r of targetRows()) xs.add(r.x); }      // (Find: every object that could take part)
+    const items = [];
+    for (const x of xs) {
+      const name = nm(x);
+      if (qq && !name.toLowerCase().includes(qq)) continue;
+      const role = R.get(x), k = kindInfo(x);
+      items.push({ x, name, gone: !obj(x), label: k.label, color: k.color, icon: iconOf(x), sets: role ? role.sets.size : 0, done: role ? role.done : 0, rules: role ? role.rules.size : 0, twin: twinOf(x) });
+    }
+    items.sort((p, o) => (p.gone - o.gone) || p.label.localeCompare(o.label) || p.name.localeCompare(o.name, undefined, { numeric: true }));
+    const groups = [];
+    for (const it of items) { const g = groups[groups.length - 1]; if (g && g.label === it.label) g.rows.push(it); else groups.push({ id: `obj:${it.label}`, label: it.label, color: it.color, rows: [it] }); }
+    for (const g of groups) g.n = g.rows.length;
+    const out = { items, groups, n: items.length, q: qq };
+    olMemo = { m, ep: epoch, q: qq, out };
+    return out;
+  }
+  // (an object's part, said short: "sets off 2 · 3 done to it", "in no rule yet")
+  const partSay = (it) => (it.gone ? "Deleted from the map" : it.sets || it.done ? [it.sets ? `sets off ${it.sets}` : "", it.done ? `${it.done} done to it` : ""].filter(Boolean).join(" · ") : "in no rule yet");
+
+  // THE SHEET FOR SEVERAL (the study's section 6, "Several objects selected"): what they have in common, as starts ("When these are defeated", "Same for these:
+  // Open"), then each one's part, a line each with its rules
+  function sheetManyEl(xs) {
+    const m = model(), live = xs.filter((x) => obj(x)), R = objectRoles(m);
+    const sig = JSON.stringify([xs, live.length, ro(), epoch, B.data ? 1 : 0]);
+    if (sheetCache && sheetCache.sig === sig && sheetCache.m === m) return sheetCache.el;
+    const as = live.map(obj), names = xs.map(nm).join(", ");
+    const close = h("button.lg-ibtn", { type: "button", title: "Close (Esc)", "aria-label": "Close", "data-k": "sheet-close", onclick: () => closeSheet() }, wiEl("x"));
+    const show = live.length ? h("button.lg-btn.sm", { type: "button", "data-k": "sheet-show", title: "Steps the page aside: these selected in 3D, their lines drawn",
+      onclick: () => { const ls = new Set(); for (const x of live) for (const k of objectLines(x)) ls.add(k); showLines(ls); quietSel = true; if (editor.select) editor.select(live); quietSel = false; if (host && host.peek) host.peek(live); lookAt(obj(live[0])); } }, wiEl("eye"), "Show in 3D") : null;
+    const head = h("div.sh-head", { style: "--kc:var(--lg)" }, h("span.sh-big", wiEl("pick")), h("div.sh-name", h("b", `${xs.length} objects`), h("span", { title: names }, names)), show, close);
+    // in common: what each of them can set off, and what can be done to each
+    const ks = as.length ? (B.kindsOf(as[0]) || []).filter((k) => as.every((a) => B.canWire && B.canWire(a) && (B.kindsOf(a) || []).includes(k)) && (B.data.combos || []).some((c) => c.when === k && c.buildable)) : [];
+    const lists = as.map((a) => (B.slotsOf ? B.slotsOf(a) || [] : []).map((s) => s.then)), ts = lists.length ? lists[0].filter((t) => lists.every((l) => l.includes(t))) : [];
+    const allFoes = as.length && as.every((a) => (B.kindsOf(a) || [])[0] === "enemies");
+    const whenThese = (k) => (k === "near" ? "When Link enters these" : k === "door" ? "When Link goes through these" : REPORT.has(k) ? `When these ${foeDid(k, null, true)}` : `When these are ${didWord(k, (as[0] || {}).type)}`);
+    const setsBox = h("div.sh-lines");
+    if (!ro() && ks.length) setsBox.append(h("div.sh-unused", ...ks.map((k) => h("button.st-add", { type: "button", "data-k": "sheet-many-start", title: `A new rule: ${whenThese(k).toLowerCase()} (${allFoes ? "all of them" : "any one of them"}; the card changes it)`,
+      onclick: () => { closeSheet(); stepNext = true; newWhen(normWhen(live.map((x) => ({ kind: k, on: [x], needs: "all", who: null, flag: foeStart(k, [x]), not: false })), allFoes ? "all" : "any")); } }, wiEl("plus"), whenThese(k)))));
+    else setsBox.append(h("div.sh-none", live.length ? "They have nothing in common that sets something off." : "Deleted from the map."));
+    const doneBox = h("div.sh-lines");
+    if (!ro() && ts.length) doneBox.append(h("div.sh-unused", h("span.sh-lead", "Same for these:"), ...ts.slice(0, 12).map((t) => {
+      const b = h("button.st-add", { type: "button", "data-k": "sheet-many-make", title: `A new rule: what makes these ${live.length} ${sayOf(t, live.length)}?` }, wiEl("plus"), ORDER_SET.has(t) ? ORDERS[t].menu.replace(/…$/, "") : cap(sayOf(t, live.length)) || "Teleport Link here");
+      b.onclick = () => newMenu(b, { targets: live, then: t });
+      return b;
+    })));
+    else doneBox.append(h("div.sh-none", live.length ? "Nothing can be done to all of them alike." : "Deleted from the map."));
+    // each one's part: its name, what it does in short, the rules it is in (a click goes there)
+    const each = h("div.sh-lines");
+    for (const x of xs.slice(0, 24)) {
+      const role = R.get(x), it = { gone: !obj(x), sets: role ? role.sets.size : 0, done: role ? role.done : 0 };
+      const links = role ? [...role.rules].slice(0, 3).map((k) => m.byKey.get(k)).filter(Boolean).map((st) => h("button.sh-rule", { type: "button", "data-k": "sheet-rule", "data-key": st.key, title: `Go to “${titleOf(st)}”`, onclick: () => { closeSheet(); goRule(st.key); } }, titleOf(st))) : [];
+      each.append(h("div.sh-line.sh-one", { "data-k": "sheet-many-one" }, h("span.sh-what", chip(x)), h("span.sh-by", h("span", partSay(it))), h("span.sh-links", ...links)));
+    }
+    if (xs.length > 24) each.append(h("div.sh-none", `${xs.length - 24} more: pick fewer to see each one.`));
+    const el = h("section.st-sheet.many", { "data-k": "logic-sheet", "data-many": String(xs.length), style: "--kc:var(--lg)" }, head,
+      h("div.sh-sec", h("div.st-lab", h("span.st-labt", wiEl("foe_stun"), "Sets off"), helpMark("What all of them can set off: one click starts a rule from all of them at once.")), setsBox),
+      h("div.sh-sec", h("div.st-lab", h("span.st-labt", wiEl("arrow"), "Done to them"), helpMark("What can be done to every one of them: one click, then what sets it off, and it is one step of them all.")), doneBox),
+      h("div.sh-sec", h("div.st-lab", h("span.st-labt", wiEl("pick"), "Each one")), each));
+    sheetCache = { sig, el, m };
+    return el;
+  }
+
+  // ---- THE EMPTY PAGE (the study's section 8; a design decision, 2026-12-02): what a rule is in one line, and three starts in words, each one click into the picker:
+  // From an object, When Link enters, From what is selected (only when something that can set something off is selected in 3D). A start's When made, its step
+  // picker opens at once (stepNext)
+  let blankC = null, stepNext = false;
+  function blankEl() {
+    const sel = selection().filter((x) => { const a = obj(x); return a && B.canWire && B.canWire(a); });
+    const sig = `${ro()}|${sel.join(",")}|${epoch}`;
+    if (blankC && blankC.sig === sig) return blankC.el;
+    const made = (terms, J) => { stepNext = true; newWhen(normWhen(terms, J || "all")); };
+    const start = (k, icon, title, say, fn) => { const b = h("button.lg-start", { type: "button", "data-k": `logic-start-${k}`, title: say }, h("b", wiEl(icon), title), h("span", say)); b.onclick = () => fn(b); return b; };
+    const starts = ro() ? null : h("div.lg-starts",
+      start("object", "pick", "From an object", "Pick what sets it off: a switch, an enemy, a chest.", (b) => picker(b, { mode: "when", title: "When…", done: made, onLink: (a) => linkMenu(a, (t) => made([t]), true) })),
+      start("load", "load", "When Link enters", "Something happens as Link comes into the area.", () => made([{ kind: "load", on: [], needs: "all", who: null, flag: null, not: false }])),
+      sel.length ? start("selected", "pick", "From what is selected", `When ${countNamesOf(sel)}…`, (b) => picker(b, { mode: "when", title: "When…", done: made, _xs: sel })) : null);
+    const el = h("div.lg-blank", { "data-k": "logic-blank" }, h("div.lg-art", wiEl("foe_stun")), h("h2", "No rules yet"),
+      h("p", ro() ? "This area sets nothing off. A rule is: when something happens, then what follows." : "A rule is: when something happens, then what follows. A switch is pressed, so a gate opens."), starts);
+    blankC = { sig, el };
+    return el;
+  }
+
+  // ---- DRAGGING AN OBJECT ONTO A CARD (the study's 7.2 "Drag"): from the page's Objects list onto a card's When (it becomes a trigger, its usual kind; the kinds
+  // to pick from when it has several) or its Then (a step: what it does picked as + Step's picker does). The part it would land in is outlined while over it;
+  // Esc or a drop anywhere else does nothing. Per move: one closest() and a class only when the part changes
+  const DRAG = "text/x-logic-obj";
+  let dropOnEl = null;
+  function dropMark(sec) { if (sec === dropOnEl) return; if (dropOnEl) dropOnEl.classList.remove("lg-drop"); dropOnEl = sec; if (sec) sec.classList.add("lg-drop"); }
+  function dropSecOf(t) {
+    const s = t && t.closest ? t.closest(".st-story:not(.folded) > .st-when, .st-story:not(.folded) > .st-rows, .st-story:not(.folded) > .st-foot") : null;
+    return s && s.classList.contains("st-foot") ? s.previousElementSibling : s;
+  }
+  function dropOn(sec, x) {
+    const card = sec.closest(".st-story"), st = card ? model().byKey.get(card.dataset.key) : null, a = obj(x);
+    if (!st || !a || ro()) return false;
+    if (sec.classList.contains("st-when")) {
+      if (st.when.terms.some((t) => t.on.includes(x))) { toast(`The ${nm(x)} sets it off already.`, "info", { ms: 4000 }); return false; }
+      if (!(B.canWire && B.canWire(a))) { toast(`The ${nm(x)} can't set anything off.`, "warn", { ms: 5000 }); return false; }
+      kindMenu(sec.querySelector(".st-addw") || anyAnchor(sec), x, (k) => addTriggers(st, [{ kind: k, on: [x], needs: "all", who: null, flag: foeStart(k, [x]), not: false }], "any"));
+      return true;
+    }
+    chooseThen(card.querySelector('[data-k="story-then"]') || anyAnchor(sec), st, x);
+    return true;
+  }
+  function dragWire(el) {
+    el.addEventListener("dragover", (e) => {
+      if (ro() || !e.dataTransfer || !e.dataTransfer.types || !e.dataTransfer.types.includes(DRAG)) return;
+      const s = dropSecOf(e.target);
+      dropMark(s);
+      if (s) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; }
+    });
+    el.addEventListener("dragleave", (e) => { if (dropOnEl && !(e.relatedTarget && dropOnEl.contains(e.relatedTarget))) dropMark(null); });
+    el.addEventListener("drop", (e) => { const s = dropOnEl; dropMark(null); if (!s || !e.dataTransfer) return; e.preventDefault(); const x = e.dataTransfer.getData(DRAG); if (x) dropOn(s, x); });
+    const end = () => dropMark(null);
+    addEventListener("dragend", end, true);
+    offs.push(() => removeEventListener("dragend", end, true));
+  }
   // ---- Pick in 3D: a bar over the view; the next object clicked (that fits) is taken; Esc or Cancel stops
-  function pickIn3D(say, accept, done) {
+  // (`many`: Ctrl+click collects several (the view's own Ctrl+click adds to its selection), Enter or Done ends and done gets them all; a plain click on one ends at once)
+  function pickIn3D(say, accept, done, { many = false } = {}) {
     if (ro()) return;
     endPick();
     quietSel = true;
     if (editor.select) editor.select([]);
     quietSel = false;
-    const bar = h("div.lg-floatbar.pick.st-pickbar", { "data-k": "story-pickbar", role: "status" }, wiEl("pick"), h("span", say),
+    const count = h("span.st-pickn");
+    const fin = () => { const xs = selection().filter((x) => obj(x) && accept(x) === true); if (!xs.length) { endPick(); return; } endPick(); done(xs); };
+    const bar = h("div.lg-floatbar.pick.st-pickbar", { "data-k": "story-pickbar", role: "status" }, wiEl("pick"), h("span", say), many ? count : null,
+      many ? h("button.lg-btn.primary.sm", { type: "button", "data-k": "story-pick-done", onclick: () => fin() }, "Done") : null,
       h("button.z-btn.sm", { type: "button", "data-k": "story-pick-cancel", onclick: () => endPick() }, "Cancel"));
     viewEl().append(bar);
-    let t = 0;
+    let t = 0, mod = false;
+    const down = (e) => { mod = !!(e.ctrlKey || e.metaKey || e.shiftKey); };
+    if (many) addEventListener("pointerdown", down, true);
     const off = editor.on ? editor.on("selection:changed", () => {
       clearTimeout(t);
       t = setTimeout(() => {
         if (!picking) return;
-        const s = selection();
-        if (s.length !== 1 || !obj(s[0])) return;
+        const s = selection().filter((x) => obj(x));
+        if (many) {
+          const bad = s.filter((x) => accept(x) !== true);
+          if (bad.length) { const why = accept(bad[0]); toast(typeof why === "string" ? `${why}.` : "That one can't be used here.", "warn", { ms: 4000 }); }
+          const okN = s.length - bad.length;
+          count.textContent = okN ? `${okN} picked` : "";
+          if (s.length === 1 && !mod && !bad.length) { endPick(); done([s[0]]); }      // (a plain click on one: that one, at once)
+          return;
+        }
+        if (s.length !== 1) return;
         const ok = accept(s[0]);
         if (ok !== true) { toast(typeof ok === "string" ? `${ok}.` : "That one can't be used here.", "warn", { ms: 4000 }); return; }
         const x = s[0];
@@ -1939,9 +2769,9 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
         done(x);
       }, 0);
     }) : () => {};
-    const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); endPick(); } };
+    const esc = (e) => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); endPick(); } else if (many && e.key === "Enter") { e.preventDefault(); fin(); } };
     addEventListener("keydown", esc, true);
-    picking = { bar, stop: () => { clearTimeout(t); if (typeof off === "function") off(); removeEventListener("keydown", esc, true); } };
+    picking = { bar, stop: () => { clearTimeout(t); if (typeof off === "function") off(); removeEventListener("keydown", esc, true); if (many) removeEventListener("pointerdown", down, true); } };
     if (root) root.classList.add("picking");
     if (host && host.aside) host.aside("pick", true);
     return true;
@@ -2014,9 +2844,11 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   }
 
   // the piece panel's Logic button (enemycard.js, wirecard.js, triggers.js): the panel, showing what uses this object (or ways to start)
+  // (the Logic page: the object's sheet, everything it does; decision 4)
   function focusPiece(x) {
     if (!obj(x)) return false;
     show();
+    if (host) { openSheet(x); return true; }
     filterSel = [x];
     shown = PAGE;
     paint(true);
@@ -2049,32 +2881,46 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   const goneOf = (s) => {
     const src = [], tgt = [];
     for (const t of s.when.terms) for (const x of t.on) if (!obj(x)) src.push(x);
+    for (const r of s.rows) for (const t of r.extra || []) for (const x of t.on) if (!obj(x)) src.push(x);      // (a step's own extra cause)
     for (const r of s.rows) if (r.type === "slot") for (const x of r.targets) if (!obj(x)) tgt.push(x);
     const shot = [];
     for (const r of s.rows) if (r.steps) for (const x of r.steps) if (x && "look" in x && !obj(String(x.look))) shot.push(String(x.look));
     return { src, tgt, shot };
   };
+  // (a rule the last change did not touch keeps its line: its own words and parts compared, not worked out again. 500 rules, a step added to one: the index
+  // re-described 500 lines (25 ms) before, a signature each now. What it reads of other rules: none (a slot's two groups are its own wires))
+  const descByKey = new Map();
+  const descSig = (st) => JSON.stringify([st.name, st.draft, st.kept, st.follows ? st.follows.story.key : null, st.when, st.rows.map((r) => [r.type, r.then, r.targets, r.t, r.amount, r.how,
+    r.extra, r.missing, r.join, r.id, r.steps, r.lead, r.camera, r.items.length]), [...objectsOf(st)].map((x) => (obj(x) ? nm(x) : "\u0000")),      // (its objects' names, and which are gone)
+    st.when.terms.map((t) => (t.kind === "talk" ? personName(t.who) : t.kind === "flag" ? flagSay(t.flag) : 0))]);      // (a person's name, a flag's words: they arrive later)
   function describe(st) {
     const d0 = descs.get(st);      // (the names' epoch is checked once per paint, before the page asks: paint → epochCheck → host.before)
     if (d0 && d0.epoch === epoch && d0.ro === ro() && d0.data === B.data) return d0;
-    const t0 = st.when.terms[0] || { kind: "load" }, name = st.parent ? null : storyName(st), say = whenSay(st.when);
+    const sig = descSig(st), p = descByKey.get(st.key);
+    if (p && p.sig === sig && p.d.ro === ro() && p.d.data === B.data) { p.d.epoch = epoch; descs.set(st, p.d); return p.d; }
+    const d = describeNow(st);
+    descByKey.set(st.key, { sig, d });
+    if (descByKey.size > 4000) descByKey.clear();
+    return d;
+  }
+  function describeNow(st) {
+    const t0 = st.when.terms[0] || { kind: "load" }, name = storyName(st), say = whenSay(st.when);
     const objects = new Set(), problems = [], words = [name || ""];
-    const walk = (s, depth) => {
-      if (depth > 64) return;
-      for (const x of objectsOf(s)) objects.add(x);
-      words.push(whenSay(s.when), ...s.rows.map((r) => rowText(r)));
-      const g = goneOf(s), n = g.src.length + g.tgt.length + g.shot.length;
-      if (n) problems.push({ k: "gone", st: s, text: n === 1 ? "Missing object" : `${n} missing objects`, x: [...g.src, ...g.tgt, ...g.shot][0],
-        title: "An object in this rule was deleted: the build leaves that part of the rule out.", fix: !ro() && g.src.length + g.tgt.length > 0 });
-      for (const r of s.rows) if (r.type === "slot") for (const nt of notesOf(r)) if (nt.k === "slot-groups") problems.push({ k: nt.k, st: s, text: nt.text, title: nt.title, x: r.targets[0] });
-      for (const r of s.rows) for (const k of r.kids) walk(k, depth + 1);
-    };
-    walk(st, 0);
+    for (const x of objectsOf(st)) objects.add(x);
+    words.push(say, ...st.rows.map((r) => rowText(r)), ...st.rows.flatMap((r) => (r.extra || []).map(termWords)));
+    const g = goneOf(st), n = g.src.length + g.tgt.length + g.shot.length;
+    if (n) problems.push({ k: "gone", st, text: n === 1 ? "Missing object" : `${n} missing objects`, x: [...g.src, ...g.tgt, ...g.shot][0],
+      title: "An object in this rule was deleted: the build leaves that part of the rule out.", fix: !ro() && g.src.length + g.tgt.length > 0 });
+    for (const r of st.rows) if (r.type === "slot") for (const nt of notesOf(r)) if (nt.k === "slot-groups") problems.push({ k: nt.k, st, text: nt.text, title: nt.title, x: r.targets[0] });
+    for (const r of st.rows) if ((r.missing || []).length && st.kept) problems.push({ k: "missing", st, r, text: "A step lacks a trigger", title: `${cap(rowText(r))}: not when ${whenSay({ terms: r.missing, join: st.when.join })} (taken off elsewhere). Fix puts it back.`, fix: !ro(), x: r.targets ? r.targets[0] : null });
     const r = st.rows.find((x) => x.type === "slot") || st.rows[0];
     const first = !r ? null : r.type === "slot" ? { icon: fxOf(r.then).icon, off: !!fxOf(r.then).off, text: r.then === "teleport" ? `Link teleports to ${r.targets.map(nm).join(", ")}` : cap(rowText(r)) }
       : r.type === "sound" ? { icon: (r.steps || []).some(isAct) ? actIcon((r.steps || []).find(isAct)) : "sound", text: cap(rowText(r)) || "Sounds" } : { icon: "camera", text: "Cutscene" };
-    const d = { key: st.key, title: name || say, named: !!name, say, kind: t0.kind, color: kindColor(t0.kind), first, count: countOf(st), objects, problems, draft: !!st.draft,
-      text: words.join(" ").toLowerCase(), epoch, ro: ro(), data: B.data };
+    // (the list's quiet line: what it does, the first two steps, "+3" for the rest: "Gate opens, chest appears +3")
+    const shortOf = (x) => (x.type === "slot" ? (x.then === "teleport" ? `Link teleports to ${x.targets.map(nm).join(", ")}` : rowText(x)) : x.type === "sound" ? rowText(x) || "Sounds" : "Cutscene");
+    const line = st.rows.length ? `${cap(st.rows.slice(0, 2).map(shortOf).join(", "))}${st.rows.length > 2 ? ` +${st.rows.length - 2}` : ""}` : "";
+    const d = { key: st.key, title: titleOf(st), named: !!name, say, kind: t0.kind, color: kindColor(t0.kind), first, line, count: countOf(st), objects, problems, draft: !!st.draft,
+      follows: st.follows ? st.follows.story.key : null, kept: !!st.kept, text: words.join(" ").toLowerCase(), epoch, ro: ro(), data: B.data };
     descs.set(st, d);
     return d;
   }
@@ -2086,12 +2932,14 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     const items = st.rows.flatMap((r) => r.items), bad = items.filter((it) => it.type === "slot" && lost.has(it.target));
     const terms = st.when.terms.flatMap((u) => (NO_PIECE.has(u.kind) || !u.on.some((x) => lost.has(x)) ? [u] : u.on.some((x) => !lost.has(x)) ? [{ ...u, on: u.on.filter((x) => !lost.has(x)) }] : []));
     const left = { ...st, rows: st.rows.map((r) => ({ ...r, items: r.items.filter((it) => !bad.includes(it)) })) };
-    if (st.draft && !st.rows.length) { if (terms.length) rewhen(st, normWhen(terms, st.when.join), "Take missing objects off"); else { dropDraft(st.key); queue(); } return true; }
-    const ok = step("Take missing objects off", () => {
+    if (st.draft && !st.rows.length && !st.kept) { if (terms.length) rewhen(st, normWhen(terms, st.when.join), "Take missing objects off"); else { dropDraft(st.key); queue(); } return true; }
+    const ok = ruleStep(st, "Take missing objects off", () => {
       let did = false;
       if (bad.length) did = dropSlots(st, bad) || did;
-      if (!terms.length) { did = dropSlots(st, items.filter((it) => !bad.includes(it))) || did; if (storyName(st) && changes.setStoryName) changes.setStoryName(st.key, ""); }
-      else if (g.src.length) did = rewhen(left, normWhen(terms, st.when.join), "Take missing objects off") || did;
+      // (a step's own extra cause on a missing object: that wire taken off)
+      for (const r of st.rows) for (const t of r.extra || []) for (const x of t.on) if (lost.has(x)) did = dropExtra(st, { ...r, items: r.items.filter((it) => !bad.includes(it)) }, t, x) || did;
+      if (!terms.length) { did = dropSlots(st, items.filter((it) => !bad.includes(it))) || did; if (st.id && changes.removeRule) did = !!changes.removeRule(st.id) || did; }
+      else if (st.when.terms.some((u) => u.on.some((x) => lost.has(x)))) did = rewhen(left, normWhen(terms, st.when.join), "Take missing objects off") || did;
       return did;
     });
     if (ok) toast(`Missing ${lost.size === 1 ? "object" : "objects"} taken off.`, "info", { ms: 5000, actions: undoAction() });
@@ -2101,7 +2949,11 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     open: show, close: hide, toggle, model, pickIn3D, focusPiece, paint: () => paint(),
     // (the Logic page: its host, the rules it shows, a rule's index line and fix, New rule, delete, Esc, the objects picked in 3D)
     host(hst) { host = hst || null; return api; }, only(keys) { only = keys ? new Set(keys) : null; return api; }, get shownKeys() { return only; },
-    describe, fixGone, newRule: () => startBuild(), remove: (st) => removeStory(st), escape: () => escNow(), closed: () => closedNow(),
+    describe, fixGone, fixMissing: (st, r) => fixMissing(st, r), alsoStep: (st, r, terms, mode) => alsoStep(st, r, terms, mode), moveHere: (st, x, then, amount) => moveHere(st, x, then, amount),
+    titleOf: (st) => titleOf(st), newRule: () => startBuild(), openSheet: (x) => openSheet(x), closeSheet: () => closeSheet(), get sheet() { return sheetX; },
+    // (the page's Objects list: every object in a rule, with Find every one that could; an object's kind; dropping one on a card, as a drag does)
+    objectList: (q) => objectList(q), partSay: (it) => partSay(it), DRAG, dropOn: (sec, x) => dropOn(sec, x), hover: (x) => hoverTo(x),
+    showLines(key) { showLines(key ? ruleLines(model().byKey.get(key)) : null); }, remove: (st) => removeStory(st), escape: () => escNow(), closed: () => closedNow(),
     stopPicking() { endPick(); endPlace(); }, get selected() { return filterSel ? filterSel.slice() : null; },
     showAll() { filterSel = null; shown = PAGE; if (isOpen()) paint(); }, setQuery(q) { if (searchEl) searchEl.value = q || ""; setQuery(q); },
     nameOf: (x) => nm(x), get building() { return building; }, get root() { return root; },

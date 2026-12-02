@@ -60,10 +60,14 @@ export function closeMenu() { closeSubmenu(); if (open) { const o = open; open =
 export function openMenu(anchor, build, opts = {}) {
   if (open && open.anchor === anchor) { closeMenu(); return null; }
   closeMenu();
+  // (A NEW MENU REPLACES THE LAST (a design decision, 2026-12-02): one opened from another's row, or right after one shut, takes its place at once; the one
+  // before is not left fading under it. Only a menu shut with nothing after it fades)
+  const host = document.getElementById("menus");
+  if (host) for (const b of [...host.children]) if (b.classList.contains("leaving")) b.remove();
   const box = el("div", "menu" + (opts.cls ? " " + opts.cls : ""));
   box.setAttribute("role", opts.role || "menu");
   if (opts.width) box.style.width = opts.width + "px";
-  document.getElementById("menus").append(box);
+  host.append(box);
   build(box);
   place(box, anchor, opts);
   open = { box, anchor, onClose: opts.onClose };

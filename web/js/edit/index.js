@@ -149,6 +149,7 @@ export function install(editor, opts = {}) {
     const a = store.changes.find((c) => c.op === "add" && (c.hash === hh || (!c.hash && standIn(store.doc.name || "", c.id) === hh)));
     return a ? "@" + a.id : hh;
   };
+  store.sceneOf = sceneOf;      // (a map's old story names are keyed in the view's hashes: changes.js _oldNameOf)
   const toScene = (o) => {
     if (!o) return o;
     const out = { ...o, hash: sceneOf(o.hash) };
@@ -1075,6 +1076,32 @@ export function install(editor, opts = {}) {
     storyNameOf: (key) => { try { return store.storyNameOf(setKey(), key); } catch (e) { return null; } },
     setStoryName: (key, text) => edit(() => store.setStoryName(setKey(), key, text)),
     moveStoryName: (from, to) => edit(() => store.moveStoryName(setKey(), from, to)),
+    // THE LOGIC PAGE'S RULES, KEPT (changes.js rulesFor, logicrules.js; the editor's only, never built), this map's, in the view's hashes:
+    // logicRules() → [{id, name?, when: [term], join?, fx: [{t, k, a?} | {c}]}]; newRuleId(); ruleEdit(aim, label, fn): fn's edits one undo step, new effects into the
+    // rule aimed at ({id, name?, when?, join?, after?}); setRuleName(id, text), setRuleWhen(id, terms, join), removeRule(id), moveEffect(ref, to): one undo step each
+    logicRules: () => {
+      const set = setKey();
+      if (!set) return [];
+      let rules;
+      try { rules = store.rulesFor(set); } catch (e) { console.error(e); return []; }
+      const seen = new Map(), sc = (x) => { if (!seen.has(x)) seen.set(x, sceneOf(x)); return seen.get(x); };
+      for (const r of rules) {
+        r.when = (r.when || []).map((t) => ({ ...t, on: (t.on || []).map(sc) }));
+        r.fx = (r.fx || []).map((f) => (f && typeof f.t === "string" ? { ...f, t: sc(f.t) } : f));
+      }
+      return rules;
+    },
+    rulesKept: () => { try { return store.hasRulesKept(setKey()); } catch (e) { return false; } },
+    newRuleId: () => { try { return store.newRuleId(setKey()); } catch (e) { return "r1"; } },
+    ruleEdit: (aim, label, fn) => {
+      const set = setKey(), a = aim ? { ...aim, ...(Array.isArray(aim.when) ? { when: aim.when.map((t) => ({ ...t, on: (t.on || []).map(storeOf) })) } : {}) } : null;
+      return edit(() => store.ruleEdit(set, a, label, fn));
+    },
+    setRuleName: (id, text) => edit(() => store.setRuleName(setKey(), id, text)),
+    setRuleWhen: (id, terms, join) => edit(() => store.setRuleWhen(setKey(), id, (terms || []).map((t) => ({ ...t, on: (t.on || []).map(storeOf) })), join)),
+    removeRule: (id) => edit(() => store.removeRule(setKey(), id)),
+    moveEffect: (ref, to) => edit(() => store.moveEffect(setKey(), ref && typeof ref.t === "string" ? { ...ref, t: storeOf(ref.t) } : ref,
+      to && typeof to === "object" && Array.isArray(to.when) ? { ...to, when: to.when.map((t) => ({ ...t, on: (t.on || []).map(storeOf) })) } : to)),
     // a locked piece unlocked (the level's own list, the editor's only; changes.js setUnlocked): one undo step
     isUnlocked: (hash) => { if (charOf(hash)) return false; try { return store.isUnlocked(storeOf(hash)); } catch (e) { return false; } },
     setUnlocked: (hash, on = true, label = null) => (charOf(hash) ? false : edit(() => store.setUnlocked(storeOf(hash), on, label))),

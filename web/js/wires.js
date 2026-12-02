@@ -17,7 +17,7 @@ import { drawMode } from "./scene.js";
 import { roomOf, inRoom } from "./lens.js";
 import { editorRef } from "./editorref.js";
 import { maker } from "./maker/api.js";
-import { PATH, fxOf, COLOR } from "./edit/wireicons.js";
+import { PATH, fxOf, COLOR, WHEN_KINDS } from "./edit/wireicons.js";
 
 const KEY = "maker.wires.all";
 // v1.0 (a design decision, 2026-11-14): a wire's colour says what it does, not which
@@ -28,6 +28,9 @@ const KEY = "maker.wires.all";
 const LIFT = 0.8;    // m above the piece's own point: the wire's end, where its badge sits
 let wires = [], dirty = true, allOn = !!local.get(KEY, false), hovered = null;
 let picked = null;   // the selected wire {target, from}
+// THE LOGIC PAGE'S LINES (a design decision, 2026-12-02: only the rule picked, or the object whose sheet is open, never every rule at once): a set of
+// "target|then" keys; while it is set, only those wires are drawn, whatever is selected, and without the ALL / ANY words (the card says it)
+let only = null;
 let hits = { segs: [], badges: [] };   // what the last frame drew, in the view's css px (for at())
 const SEG_PX = 7, BADGE_PX = 12;
 const paths = new Map();   // icon name -> Path2D
@@ -41,6 +44,8 @@ export const wiresApi = {
   refresh() { dirty = true; },
   get selected() { return picked; },
   set selected(v) { picked = v && v.target && v.from ? { target: v.target, from: v.from } : null; },
+  get only() { return only; },
+  set only(v) { only = v && v.size ? new Set(v) : null; },
   // the wire under a point (client px): a badge first, then the line itself
   at(cx, cy) {
     if (!canvas || !canvas.getBoundingClientRect) return null;
@@ -101,7 +106,8 @@ function rebuild() {
       return now && now.n > 1 ? now.needs : null;
     } catch (e) { return null; }
   };
-  out.forEach((w, i) => { const fx = fxOf(w.then); w.n = i + 1; w.slot = fx.off ? "off" : "on"; w.color = COLOR[w.slot]; w.icon = fx.icon; w.join = joinOf(w); });
+  // (a wire's colour: its trigger's kind, one colour per kind everywhere, wireicons.js WHEN_KINDS (a design decision, 2026-12-02); what it does is its target's badge)
+  out.forEach((w, i) => { const fx = fxOf(w.then); w.n = i + 1; w.slot = fx.off ? "off" : "on"; w.color = (WHEN_KINDS[w.when] || [null, COLOR[w.slot]])[1]; w.icon = fx.icon; w.join = joinOf(w); });
   wires = out;
 }
 
@@ -200,7 +206,7 @@ export function tickWires(now = performance.now()) {
   const focus = new Set(S.selection);
   if (hovered) focus.add(hovered);
   if (picked && !wires.some((w) => w.target === picked.target && w.on.includes(picked.from))) picked = null;   // (gone: undone, removed)
-  const shown = !wires.length ? [] : allOn ? wires : wires.filter((w) => focus.has(w.target) || w.on.some((h) => focus.has(h)) || (picked && picked.target === w.target));
+  const shown = !wires.length ? [] : only ? wires.filter((w) => only.has(`${w.target}|${w.then}`)) : allOn ? wires : wires.filter((w) => focus.has(w.target) || w.on.some((h) => focus.has(h)) || (picked && picked.target === w.target));
   hits = { segs: [], badges: [] };
   if (!shown.length) {
     if (drawn && ctx2d) { ctx2d.clearRect(0, 0, layer.width, layer.height); drawn = false; }
@@ -223,7 +229,7 @@ export function tickWires(now = performance.now()) {
     const tk = `${wire.target}|${wire.then}`;
     if (ts && !targetDone.has(tk)) {   // (one badge per slot of the target, however many wires feed it)
       targetDone.add(tk);
-      badges.push([ts[0], ts[1], wire.icon, wire.color, wire.target, wire.target, wire.on.find((o) => endOf(o)) || wire.on[0], true, wire.join ? wire.join.toUpperCase() : null]);
+      badges.push([ts[0], ts[1], wire.icon, wire.color, wire.target, wire.target, wire.on.find((o) => endOf(o)) || wire.on[0], true, wire.join && !only ? wire.join.toUpperCase() : null]);
     }
     for (const o of wire.on) {
       const p = endOf(o);

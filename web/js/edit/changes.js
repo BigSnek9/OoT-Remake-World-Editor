@@ -24,11 +24,12 @@ import { cleanSteps } from "./cutsteps.js";
 import { isCheck, checkSay } from "./checks.js";
 import { ENEMY_ORDERS, ORDER_NUM, FOE_DETAIL, CHANNEL_THEN, CHANNEL, channelOk, channelSay } from "./wireicons.js";
 import { detailOk, foeDid, orderSay, amountOk } from "./foewords.js";
+import { firstRules, keepRules, rulesOf, nextRuleId, sameRules, normWhen, whenKey, termOf } from "./logicrules.js";
 
 export const TOL = 1e-5;
 export const NO_SET = new Set(["Gyaml", "Hash", "SRTHash", "Phive", "Links", "Translate", "Rotate", "Scale"]);
 // the parts of the document the user makes (undo restores them; the server's fields, base, version, name, stay current)
-const OWN = new Set(["changes", "characters", "words", "labels", "storyNames", "unlocked", "held", "talkSteps", "ground", "cubes", "rooms"]);
+const OWN = new Set(["changes", "characters", "words", "labels", "storyNames", "logicRules", "unlocked", "held", "talkSteps", "ground", "cubes", "rooms"]);
 // YOUR ROOMS (tasks/ROOMS_PLAN.md Step C0; a design decision, 2026-11-27: a room number picked at all times, which every placed thing gets):
 // doc.rooms {map key: [{n, name}]}, an added object's (and a character's) `roomNo`. No number = Outside, as the game's outdoor objects carry none
 // [files: Death Mountain Crater]. The game's room numbers are under 64 [program], 0 is the outdoors' "Field": a room here is 1 to ROOM_MAX.
@@ -333,7 +334,8 @@ export class ChangeStore {
     if (this.d && this.d.name !== d.name && this.activeRooms) { this.activeRooms.clear(); this.activeWas.clear(); }      // (another mod: its own active rooms)
     this.d = d;
     this.nextId = 1 + Math.max(0, ...d.changes.map((c) => /^c(\d+)$/.test(String(c.id)) ? +String(c.id).slice(1) : 0));
-    if (!keepHistory) this.history.clear();
+    this._aim = null;      // (no rule aimed at: logicrules.js; a load never works the rules out, so nothing reads as changed)
+    if (!keepHistory) { this.history.clear(); this._gSig = null; }
     this.savedContent = this.content();
     this.readOnly = null;
     this.emit("changes:updated", { reason: "load" });
@@ -348,6 +350,7 @@ export class ChangeStore {
   content() { return JSON.stringify({ changes: this.d.changes, characters: this.d.characters || [], ...(this.d.words && this.d.words.length ? { words: this.d.words } : {}),
     ...(this.d.labels && Object.keys(this.d.labels).length ? { labels: this.d.labels } : {}), ...(this.d.unlocked && this.d.unlocked.length ? { unlocked: this.d.unlocked } : {}),
     ...(this.d.storyNames && Object.keys(this.d.storyNames).length ? { storyNames: this.d.storyNames } : {}),      // (`storyNames`: the Logic panel's own names for stories, setStoryName)
+    ...(this.d.logicRules && Object.keys(this.d.logicRules).length ? { logicRules: this.d.logicRules } : {}),      // (`logicRules`: the Logic page's rules, kept; left out while there are none: logicrules.js)
     ...(this.d.held && this.d.held.length ? { held: this.d.held } : {}),      // (`held`: pieces the user locked by hand, setHeld)
     ...(this.d.talkSteps && this.d.talkSteps.length ? { talkSteps: this.d.talkSteps } : {}),
     ...(this.d.ground && Object.keys(this.d.ground).length ? { ground: this.d.ground } : {}),      // (`ground`: the level's raised and lowered ground, oot/ground.py)
@@ -366,7 +369,8 @@ export class ChangeStore {
   }
   // Replace what the user made with another copy of it: one undo step (a test's reset). An emergency copy restored is restoreContent.
   replaceContent(content, label = "Restore unsaved edits") {
-    return this._mutate(label, () => this._takeContent(content));
+    this._noKeep = true;      // (the copy is taken as it is: its rules with it, none worked out)
+    try { return this._mutate(label, () => this._takeContent(content)); } finally { this._noKeep = false; }
   }
   // An emergency copy restored (save.js restoreEmergency): the copy becomes where this session starts, as a load does. No undo step back past it
   // and the history cleared: a reported bug, 2026-11-23, where one undo wiped a restored map (one Ctrl+Z after Restore & Load went back to
@@ -385,6 +389,7 @@ export class ChangeStore {
     if (c.words && c.words.length) this.d.words = clone(c.words); else delete this.d.words;
     if (c.labels && Object.keys(c.labels).length) this.d.labels = clone(c.labels); else delete this.d.labels;
     if (c.storyNames && Object.keys(c.storyNames).length) this.d.storyNames = clone(c.storyNames); else delete this.d.storyNames;
+    if (c.logicRules && Object.keys(c.logicRules).length) this.d.logicRules = clone(c.logicRules); else delete this.d.logicRules;
     if (c.unlocked && c.unlocked.length) this.d.unlocked = clone(c.unlocked); else delete this.d.unlocked;
     if (c.held && c.held.length) this.d.held = clone(c.held); else delete this.d.held;
     if (c.talkSteps && c.talkSteps.length) this.d.talkSteps = clone(c.talkSteps); else delete this.d.talkSteps;
@@ -396,8 +401,18 @@ export class ChangeStore {
   }
 
   // gestures and undo
-  begin(label) { this.history.begin(label); }
-  end() { this.history.end(this.json()); this.emit("changes:updated", { reason: "gesture" }); }
+  // (a gesture's wires as they were before it: the Logic page's rules are kept up to date once, at its end, from there: _keepRules)
+  begin(label) { if (!this.history.inGesture) this._gSig = this._trigSig(); this.history.begin(label); }
+  end() {
+    if (this.history.depth === 1) {
+      const was = this._gSig;
+      this._gSig = null;
+      if (was && this.history.gestureRecorded && !this.readOnly) this._keepRules(was);
+      this._aim = null;
+    }
+    this.history.end(this.json());
+    this.emit("changes:updated", { reason: "gesture" });
+  }
   get canUndo() { return this.history.canUndo; }
   get canRedo() { return this.history.canRedo; }
   undo() { return this._restore(this.history.undo(this.json()), "undo"); }
@@ -417,14 +432,134 @@ export class ChangeStore {
     if (this.readOnly) throw new Error(this.readOnly);
     if (this._batching) return fn();   // (inside batch(): its own snapshot, compare and update cover this edit)
     const before = this.json();
+    const sig = this.history.inGesture || this._noKeep ? null : this._trigSig();      // (in a gesture: its end keeps the rules, once)
     let out;
-    try { out = fn(); } catch (e) { this.d = JSON.parse(before); throw e; }
+    try { out = fn(); } catch (e) { this.d = JSON.parse(before); if (sig) this._aim = null; throw e; }
     const after = this.json();
     if (after !== before) {
+      if (sig) this._keepRules(sig);      // (the Logic page's rules follow the wires in the same undo step)
       this.history.record(before, label);
       this.emit("changes:updated", { reason: label });
     }
+    if (sig) this._aim = null;
     return out;
+  }
+
+  // ---- THE LOGIC PAGE'S RULES, KEPT (doc.logicRules {"Area/Set": [rule]}, logicrules.js; a design decision, 2026-12-02). The editor's only, as labels: the
+  // build never reads it. A map's rules are written with the first edit to its wires (from the wires as they were BEFORE that edit, so the edit itself moves no
+  // rule), never on open: a mod from before opens with the same rules and unchanged. Every edit to a map's wires keeps them up to date in the same undo step.
+  // (one string per map of its trigger changes: what tells which maps' wires an edit changed)
+  _trigSig() {
+    const m = new Map();
+    for (const c of this.d.changes) if (c.op === "trigger") { const s = String(c.set); m.set(s, (m.get(s) || "") + JSON.stringify(c) + "\n"); }
+    return m;
+  }
+  _visibleTrigs(scope) { return this.d.changes.filter((c) => c.op === "trigger" && c.when && c.then && this._in(c, scope)); }
+  // (a map's wires as a signature kept them: its own, then the other age's that are in both maps)
+  _trigsFromSig(sig, scope) {
+    const read = (s) => String(sig.get(s) || "").split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((c) => c.when && c.then);
+    const sib = this.siblingOf(scope);
+    return [...read(scope), ...(sib ? read(sib).filter((c) => this._bothOnly(c)) : [])];
+  }
+  // (a map's old story names, {When key in the view's hashes: name}: what its first rules are named; sceneOf, index.js, gives the view's hash of an added object)
+  _oldNameOf(scope) {
+    const m = this.d.storyNames && this.d.storyNames[scope];
+    if (!m || !Object.keys(m).length) return null;
+    const sc = this.sceneOf || ((x) => x);
+    return (when) => m[whenKey(normWhen(when.terms.map((t) => ({ ...termOf(t), on: t.on.map((x) => String(sc(x))) })), when.join))] || null;
+  }
+  _keepRules(was) {
+    try {
+      const now = this._trigSig(), sets = new Set();
+      for (const s of new Set([...was.keys(), ...now.keys()])) if (was.get(s) !== now.get(s)) sets.add(s);
+      const scopes = new Set();
+      for (const s of sets) { scopes.add(s); const o = this.siblingOf(s); if (o) scopes.add(o); }
+      for (const scope of scopes) {
+        const all = this.d.logicRules || {}, kept = all[scope];
+        const base = Array.isArray(kept) ? kept : firstRules(this._trigsFromSig(was, scope), this._oldNameOf(scope));
+        const next = keepRules(base, this._visibleTrigs(scope), this._aim && this._aim.scope === scope ? this._aim : null);
+        if (Array.isArray(kept) ? sameRules(kept, next) : !next.length) continue;
+        all[scope] = next;
+        this.d.logicRules = all;
+        if (this.d.storyNames && this.d.storyNames[scope]) {      // (its old names are in its rules now)
+          delete this.d.storyNames[scope];
+          if (!Object.keys(this.d.storyNames).length) delete this.d.storyNames;
+        }
+      }
+    } catch (e) { console.error(e); }      // (the rules are the page's own: a fault there never stops an edit)
+  }
+  // a map's rules: kept, or (none kept yet) the first ones from its wires. Copies.
+  rulesFor(scope = this.scope) {
+    const kept = this.d.logicRules && this.d.logicRules[scope];
+    return clone(rulesOf(kept, this._visibleTrigs(scope), Array.isArray(kept) ? null : this._oldNameOf(scope)));
+  }
+  hasRulesKept(scope = this.scope) { return !!(this.d.logicRules && Array.isArray(this.d.logicRules[scope])); }
+  newRuleId(scope = this.scope) { return nextRuleId(this.rulesFor(scope)); }
+  // the rule an edit is for: effects new to the map go to it ({id, name?, when?, join?, after?}; a rule of that id not kept yet is made). For one gesture or
+  // one edit only: cleared at its end. ruleEdit(scope, aim, label, fn): fn's edits as one undo step, for that rule
+  aimRule(scope, aim) { this._aim = aim ? { ...clone(aim), scope } : null; }
+  ruleEdit(scope, aim, label, fn) {
+    this.begin(label);
+    this._aim = aim ? { ...clone(aim), scope } : null;
+    try { return fn(); } finally { this.end(); }
+  }
+  // (the kept list of a map, made now when none is kept yet: from the wires as they were before the gesture this edit is in)
+  _rulesData(scope) {
+    const all = this.d.logicRules = this.d.logicRules || {};
+    if (!Array.isArray(all[scope])) {
+      const base = this._gSig ? this._trigsFromSig(this._gSig, scope) : this._visibleTrigs(scope);
+      all[scope] = keepRules(firstRules(base, this._oldNameOf(scope)), this._visibleTrigs(scope));
+      if (this.d.storyNames && this.d.storyNames[scope]) { delete this.d.storyNames[scope]; if (!Object.keys(this.d.storyNames).length) delete this.d.storyNames; }
+    }
+    return all[scope];
+  }
+  _ruleOf(scope, id) { return this.rulesFor(scope).find((r) => r.id === id) || null; }
+  // a rule's own name (blank: its first trigger's words again). One undo step
+  setRuleName(scope, id, text) {
+    const t = typeof text === "string" ? text.replace(/\s+/g, " ").trim().slice(0, 80) : "", r = this._ruleOf(scope, id);
+    if (!r || (r.name || "") === t) return false;
+    return this._mutate(t ? `Name the rule ${t}` : "Take the rule's name away", () => {
+      const k = this._rulesData(scope).find((x) => x.id === id);
+      if (!k) return false;
+      if (t) k.name = t; else delete k.name;
+      return true;
+    });
+  }
+  // a rule's own triggers, the ones its steps share ([{kind, on, needs?, who?, flag?, not?}] as a trigger change's When, and the join). The wires are the
+  // page's to change, in the same gesture. One undo step
+  setRuleWhen(scope, id, terms, join = "all") {
+    const when = (terms || []).map((t) => ({ kind: t.kind, on: (t.on || []).map(String), ...(t.on && t.on.length > 1 && t.needs === "any" ? { needs: "any" } : {}), ...(t.who ? { who: t.who } : {}), ...(t.flag ? { flag: t.flag } : {}), ...(t.not ? { not: true } : {}) }));
+    return this._mutate("Rule's triggers", () => {
+      const L = this._rulesData(scope);
+      let k = L.find((x) => x.id === id);
+      if (!k) { k = { id, when: [], fx: [] }; L.push(k); }
+      if (JSON.stringify([k.when, k.join || "all"]) === JSON.stringify([when, when.length > 1 && join === "any" ? "any" : "all"])) return false;
+      k.when = when;
+      if (when.length > 1 && join === "any") k.join = "any"; else delete k.join;
+      return true;
+    });
+  }
+  // a rule taken out of the list (its wires are the page's to take off, in the same gesture). One undo step
+  removeRule(scope, id) {
+    if (!this._ruleOf(scope, id)) return false;
+    return this._mutate("Delete rule", () => {
+      const L = this._rulesData(scope), i = L.findIndex((x) => x.id === id);
+      if (i < 0) return false;
+      L.splice(i, 1);
+      return true;
+    });
+  }
+  // an effect ({t, k, a?} or {c}) moved to another rule (made when it is not there yet: {id, name?, when, join?}). One undo step
+  moveEffect(scope, ref, to) {
+    const key = (f) => (f && f.c !== undefined ? `c:${f.c}` : `s:${f && f.t}|${f && f.k}|${(f && f.a) || ""}`), k0 = key(ref), dest = typeof to === "string" ? { id: to } : to;
+    return this._mutate("Move it here", () => {
+      const L = this._rulesData(scope);
+      let d = L.find((x) => x.id === dest.id);
+      if (!d) { d = { id: dest.id, ...(dest.name ? { name: dest.name } : {}), when: dest.when || [], ...(dest.join === "any" ? { join: "any" } : {}), fx: [] }; L.push(d); }
+      for (const r of L) r.fx = (r.fx || []).filter((f) => key(f) !== k0);
+      d.fx.push(clone(ref));
+      return true;
+    });
   }
 
   // Many edits as one (a Full Room's hundreds of parts, oot/fullrooms.py): fn's edits run straight on the document, with one snapshot

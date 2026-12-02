@@ -144,7 +144,9 @@ The Logic system lets you set up rules: when something happens, what follows and
 
 Each rule reads as a short card you can open and change, so there's no noodle spaghetti to untangle.
 
-<img src="docs/readme/logic.webp" alt="Logic: two rules in the list, and one open as a card. When a Stalfos is defeated a chest appears, and when that chest is opened another Stalfos appears">
+A rule stays where you put it and keeps its name, whatever you change elsewhere. One step can have extra causes of its own ("the gate opens, also when the eye switch is hit"), you can pick several objects in one go, and clicking any object's name shows everything it sets off and everything that is done to it.
+
+<img src="docs/readme/logic.webp" alt="Logic: the list of rules on the left, and one rule open as a card. When a Stalfos is defeated a chest appears at once and a gate closes two seconds later">
 
 A rule can be set off by a switch being pressed or hit, a torch being lit, enemies being defeated, a chest being opened, something being broken, Link walking into a Trigger Box or coming near something, Link entering the map, Link having talked to someone, or a flag being set. You can stack a few of them and choose whether the rule needs all of them or any one.
 
