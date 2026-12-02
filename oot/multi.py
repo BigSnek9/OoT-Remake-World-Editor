@@ -513,11 +513,11 @@ def plan(changes, near=None):
             n = trigger.normalize(c)
         except ChangeError:
             continue
-        sound = n["then"]["kind"] in trigger.SOUND_THENS + trigger.EVENT_THENS + trigger.ORDER_THENS      # (WR-11: a sound has no target piece; it joins the component of its first source. Teleport Link too: its Link Spot is driven by nothing. And an enemy's order: the enemy's own copy does it)
+        sound = n["then"]["kind"] in trigger.SOUND_THENS + trigger.EVENT_THENS + trigger.ORDER_THENS + (trigger.DOOR_CHANNEL,)      # (WR-11: a sound has no target piece; it joins the component of its first source. Teleport Link too: its Link Spot is driven by nothing. And an enemy's order: the enemy's own copy does it)
         if n["then"]["kind"] not in MULTI_THENS and not (n["then"]["kind"] in ("chest_appear", "platform_start") and signals.enabled(c)) and not (sound and signals.enabled(c)): continue      # (the layer builds a chest wire itself, lone or not)
         load = n["when"]["kind"] in trigger.NO_PIECE and n["then"]["kind"] in trigger.no_piece_thens(n["when"]["kind"]) and signals.enabled(c)      # (Link enters the area, a talk, a flag: no piece, the target alone)
         if not n["when"]["on"] and not load and not (n["then"]["kind"] == "enemy_appear" and (c.get("set"), _tok(n["then"]["target"])) in near): continue
-        event = n["then"]["kind"] in trigger.EVENT_THENS + trigger.ORDER_THENS and n["then"].get("target") is not None      # (Teleport Link: the wires into one Teleport Spot are one component, so "All of them" can join them: oot/signals.py 5b. An enemy's orders: the wires into one enemy)
+        event = n["then"]["kind"] in trigger.EVENT_THENS + trigger.ORDER_THENS + (trigger.DOOR_CHANNEL,) and n["then"].get("target") is not None      # (Teleport Link: the wires into one Teleport Spot are one component, so "All of them" can join them: oot/signals.py 5b. An enemy's orders: the wires into one enemy)
         if load and sound:      # (a cutscene or Teleport Link with no piece: none of its own; a cutscene joins the no-piece wires into the pieces its shots show, whose timing it sets: oot/signals.py 1b)
             lt = load_targets(changes)      # (the shots' pieces AND a Focus node's: its Actions' pieces are under `acts`, timed by the shot as cutscene.leads says. Only looks joined
             #  before: a Focus on a load / talk / flag When left its Actions acting at once, the sweep of 2026-11-24)
@@ -866,8 +866,8 @@ def build_component(b, lay, changes, made, warn, touched, lone, name):
     for c, cid in changes:
         n = trigger.normalize(c)
         t, tk = n["then"], n["then"]["kind"]
-        if tk in trigger.SOUND_THENS + trigger.EVENT_THENS + trigger.ORDER_THENS:      # (this older builder has no sounds: a component the signal layer gave back is built without its jingle, and says so)
-            warn.append(W("warning", "sound-old-path", "This setup was built the older way (the newer wiring can't build all of it), which has no sounds, cutscenes, teleports or enemy orders: the " + {"cutscene": "cutscene", trigger.TELEPORT: "teleport", **{k: "enemy's order" for k in trigger.ORDER_THENS}}.get(tk, "jingle") + " was left out.", change=cid, set=lay.id))
+        if tk in trigger.SOUND_THENS + trigger.EVENT_THENS + trigger.ORDER_THENS + (trigger.DOOR_CHANNEL,):      # (this older builder has no sounds: a component the signal layer gave back is built without its jingle, and says so)
+            warn.append(W("warning", "sound-old-path", "This setup was built the older way (the newer wiring can't build all of it), which has no sounds, cutscenes, teleports or enemy orders: the " + {"cutscene": "cutscene", trigger.TELEPORT: "teleport", **{k: "enemy's order" for k in trigger.ORDER_THENS}, trigger.DOOR_CHANNEL: "door's channel change"}.get(tk, "jingle") + " was left out.", change=cid, set=lay.id))
             continue
         ts = parse_hash(t["target"], made)
         tw, ta = lay.find(ts)

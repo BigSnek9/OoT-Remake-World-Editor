@@ -108,6 +108,7 @@ export const FX = {
   ladder_up: { label: "Go back up", icon: "rise", off: true },      // (a fallen ladder sent back up: its group's flag cleared, oot/multi.py)
   torch_light: { label: "Light", icon: "flame" }, torch_out: { label: "Put out", icon: "flameoff", off: true },      // (a torch put out from a wire: forced out, as the game forces its fires out)      // (a torch lit from a wire, as the Deku Tree lights its own)
   teleport: { label: "Teleport Link", icon: "warp" },      // (a Link Spot: the screen goes black, Link is put on it, it comes back. oot/trigger.py TELEPORT)
+  door_channel: { label: "TP Channel", icon: "door" },      // (a door's TP Channel changes: it leads to that channel's other door from then on. oot/trigger.py DOOR_CHANNEL)
   // (an enemy is told to do something, oot/enemywhen.py ORDERS: its own AI does it once each time the wire turns on)
   foe_dmg: { label: "Hurt", icon: "foe_dmg", off: true }, foe_heal: { label: "Heal", icon: "heal" }, foe_life: { label: "Set health", icon: "foe_life" },
   foe_full: { label: "Fill health", icon: "foe_full" }, foe_kill: { label: "Defeat", icon: "foe_kill", off: true },
@@ -129,6 +130,12 @@ export const ENEMY_WHENS = ["foe_hit", "foe_hurt", "foe_stun", "foe_low", "foe_b
 // what an enemy can be told (oot/enemywhen.py ORDERS, the same order); NUM: the ones with an amount of its own life
 export const ENEMY_ORDERS = ["foe_dmg", "foe_heal", "foe_life", "foe_full", "foe_kill", "foe_shield", "foe_unshield", "foe_blind", "foe_see", "foe_home", "foe_angry"];
 export const ORDER_NUM = new Set(["foe_dmg", "foe_heal", "foe_life"]);
+// A DOOR'S TP CHANNEL (oot/trigger.py DOOR_CHANNEL, oot/tpdoor.py; a design decision, 2026-12-02): a Then with a number, as an order with an amount: its slot is the door,
+// the Then and the channel (then.amount, CHANNEL[0]..CHANNEL[1]); the words after the door's name
+export const CHANNEL_THEN = "door_channel";
+export const CHANNEL = [1, 99];
+export const channelOk = (v) => Number.isInteger(v) && v >= CHANNEL[0] && v <= CHANNEL[1];
+export const channelSay = (n = null, many = false) => (n === null || n === undefined ? (many ? "change their TP Channel" : "changes its TP Channel") : `${many ? "lead" : "leads"} to TP Channel ${n}`);
 // an enemy When's detail (oot/enemywhen.py DETAIL, in the When's flag): low health's percent, the attack, the reaction
 export const FOE_DETAIL = new Set(["foe_low", "foe_by", "foe_react"]);
 

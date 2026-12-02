@@ -3,7 +3,10 @@
 // (changes.js add, _giveRoom). A click opens the list: Outside and each room with how many objects it has; pick one to make it active; New room (made
 // active, named at once), Rename, Select its objects, Delete (its objects go Outside, one undo step). At the game's limit (ROOM_MAX) New room says so.
 // While the map has rooms, your objects of other rooms draw dimmed (scene.js setRoomDim: their instance colours, once per switch, never per frame).
-//   installRoomPick(editor, changes, {host}) → {el, open(), close(), paint(), dispose()}
+// THE GAME'S ROOMS (a design decision, 2026-12-02): in a dungeon the list also has the game's own rooms, by themselves and in the game's order, with no
+// setting up (../gamerooms.js, from the layout). Picking one shows that room alone, as the Rooms panel does, and what is placed goes into it; it is
+// not renamed or deleted here (it is the game's), and picking Outside or one of yours shows every room again. Opening a map changes nothing in the mod.
+//   installRoomPick(editor, changes, {host, game}) → {el, open(), close(), paint(), dispose()}   (game: the game rooms' source, ../gamerooms.js's)
 import { h } from "./dom.js";
 import { helpMark } from "../tips.js";
 import { openMenu, closeMenu } from "../ui.js";
@@ -23,13 +26,17 @@ const IC = {
 };
 export const HELP = "A room is a number on each object you place, and a name. Pick the active room here: everything you place goes into it. "
   + "Objects of other rooms are drawn dim, so you can see what belongs where. Outside is for what is in no room (the game's outdoors). "
-  + `A map can have up to ${ROOM_MAX} rooms, as in the game. Deleting a room moves its objects Outside; Undo brings it back.`;
+  + `A map can have up to ${ROOM_MAX} rooms, as in the game. Deleting a room moves its objects Outside; Undo brings it back. `
+  + "In a dungeon the game's own rooms are listed too, by the game's numbers: pick one to see it alone, and what you place goes into it.";
 const plural = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 export function installRoomPick(editor, changes, opts = {}) {
   const host = opts.host !== undefined ? opts.host : (typeof document !== "undefined" ? document.getElementById("view") : null);
   const offs = [];
   let box = null, menuOpen = false, renaming = null, sceneMod = null, queued = false;
+  let game = opts.game || null;      // (the game's rooms: loaded with the view, as scene.js is; none in the store's tests)
+  if (!game && opts.scene !== false) import("../gamerooms.js").then((m) => { game = m.gameRooms; later(); }, () => {});
+  const gameShown = () => (game && mapOpen() ? game.shown() : { one: null, many: 0 });
   const ro = () => !!(changes.store && changes.store.readOnly);
   const toast = (t, lvl = "info", o) => (editor.ui && editor.ui.toast ? editor.ui.toast(t, lvl, o) : console.log(t));
   const mapOpen = () => !!(editor.state && editor.state.area && editor.state.set);
@@ -55,6 +62,19 @@ export function installRoomPick(editor, changes, opts = {}) {
     if (el.hidden) return;
     const n = changes.activeRoom(), name = changes.roomName(n);
     const num = btn.querySelector(".rp-num"), nm = btn.querySelector(".rp-name");
+    const g = n === null ? gameShown() : { one: null, many: 0 };      // (one of the game's rooms shown alone: that is where things go)
+    btn.classList.toggle("rp-game", g.one !== null || g.many > 1);
+    if (g.one !== null || g.many > 1) {
+      const gn = g.one !== null ? game.name(g.one) : `${g.many} game rooms`;
+      num.textContent = g.one !== null ? String(g.one) : "";
+      num.hidden = g.one === null;
+      nm.textContent = gn;
+      btn.dataset.room = g.one !== null ? `game:${g.one}` : "game";
+      btn.classList.remove("rp-out");
+      btn.setAttribute("aria-label", `${gn}${g.one !== null ? `, the game's room ${g.one}` : ""}: shown alone.${g.one !== null ? " Everything placed goes into it." : ""}`);
+      btn.dataset.tip = g.one !== null ? `The game's room: ${gn}${gn === `Room ${g.one}` ? "" : ` (${g.one})`}, shown alone. Everything placed goes into it.` : `${gn} shown (the Rooms panel). Click to pick one.`;
+      return;
+    }
     num.textContent = n === null ? "" : String(n);
     num.hidden = n === null;
     nm.textContent = name;
@@ -83,19 +103,29 @@ export function installRoomPick(editor, changes, opts = {}) {
     return box;
   }
   const close = () => { if (menuOpen) closeMenu(); };
-  function row({ n, name, count, active }) {
+  function row({ n, name, count, active, g }) {
     const out = n === null;
-    const r = h("div.rp-row" + (active ? ".on" : "") + (out ? ".rp-outrow" : ""), { "data-room": out ? "outside" : String(n), role: "listitem" });
-    const pick = h("button.rp-pick", { type: "button", "aria-current": active ? "true" : null, title: name,
-      "aria-label": `${out ? "Outside" : `${name}, room ${n}`}: ${plural(count, "object", "objects")}${active ? " (active)" : ""}` });
+    const r = h("div.rp-row" + (active ? ".on" : "") + (out ? ".rp-outrow" : "") + (g ? ".rp-grow" : ""), { "data-room": out ? "outside" : g ? `game:${n}` : String(n), role: "listitem" });
+    const what = g ? `${name}, the game's room ${n}${g.floors.length ? ` (${g.floors.join(", ")})` : ""}` : out ? "Outside" : `${name}, room ${n}`;
+    const pick = h("button.rp-pick", { type: "button", "aria-current": active ? "true" : null, title: g ? what : name,
+      "aria-label": `${what}: ${plural(count, "object", "objects")}${active ? " (active)" : ""}` });
     const badge = h("span.rp-badge");
     if (out) badge.innerHTML = SVG(IC.out); else badge.textContent = String(n);
-    pick.append(badge, h("span.rp-rname", name), h("span.rp-count", count ? count.toLocaleString("en-US") : "–"));
-    pick.addEventListener("click", () => { try { changes.setActiveRoom(n); } catch (e) { toast(e.message, "warn"); } close(); });
+    const nm = h("span.rp-rname", name);
+    if (g && g.floors.length) nm.append(h("span.rp-floor", g.floors.join(" ")));      // (the map screen's floors, B1 1F)
+    pick.append(badge, nm, h("span.rp-count", count ? count.toLocaleString("en-US") : "–"));
+    pick.addEventListener("click", () => {
+      try {
+        if (g) { changes.setActiveRoom(null); game.show(n); }      // (one of the game's: Outside of yours, that room alone in view)
+        else { changes.setActiveRoom(n); if (game) game.clear(); }
+      } catch (e) { toast(e.message, "warn"); }
+      close();
+      paint();
+    });
     r.append(pick);
     const tool = (ic, k, tip, fn, off = false) => { const b = h("button.rp-tool", { type: "button", "data-k": k, title: tip, "aria-label": tip, disabled: off }); b.innerHTML = SVG(IC[ic]); b.addEventListener("click", (e) => { e.stopPropagation(); fn(); }); return b; };
-    r.append(tool("sel", "room-select", count ? `Select its ${plural(count, "object", "objects")} in this map` : "Nothing in it here", () => selectRoom(n), !count));
-    if (!out) {
+    r.append(tool("sel", "room-select", count ? `Select its ${plural(count, "object", "objects")} in this map` : "Nothing in it here", () => selectRoom(n, g), !count));
+    if (!out && !g) {
       r.append(tool("edit", "room-rename", "Rename", () => rename(n), ro()));
       r.append(tool("del", "room-delete", count ? `Delete: its ${plural(count, "object", "objects")} go Outside` : "Delete", () => del(n), ro()));
     }
@@ -103,15 +133,19 @@ export function installRoomPick(editor, changes, opts = {}) {
   }
   function fill(b) {
     const rooms = changes.rooms(), counts = changes.roomCounts(), act = changes.activeRoom();
+    const games = game && mapOpen() ? game.list() : [], gs = act === null ? gameShown() : { one: null, many: 0 };
     const list = h("div.rp-list", { role: "list" });
-    list.append(row({ n: null, name: "Outside", count: counts.get(null) || 0, active: act === null }));
+    list.append(row({ n: null, name: "Outside", count: counts.get(null) || 0, active: act === null && gs.one === null && !gs.many }));
+    if (games.length) list.append(h("div.rp-sec", { role: "presentation" }, "Game rooms"));
+    for (const x of games) list.append(row({ n: x.id, name: x.name, count: x.n, active: gs.one === x.id, g: x }));
+    if (games.length && rooms.length) list.append(h("div.rp-sec", { role: "presentation" }, "Your rooms"));
     for (const r of rooms) list.append(row({ n: r.n, name: r.name, count: counts.get(r.n) || 0, active: act === r.n }));
     const full = rooms.length >= ROOM_MAX;
     const make = h("button.z-btn.sm.rp-new", { type: "button", "data-k": "room-new", disabled: full || ro(), title: full ? `A map has at most ${ROOM_MAX} rooms, as in the game` : "A new room, made active" });
     make.innerHTML = SVG(IC.plus);
     make.append(h("span", "New room"));
     make.addEventListener("click", () => newRoom());
-    const foot = h("div.rp-foot", make, h("span.rp-say", full ? `${ROOM_MAX} rooms: the game's most` : rooms.length ? plural(rooms.length, "room", "rooms") : "No rooms yet"));
+    const foot = h("div.rp-foot", make, h("span.rp-say", full ? `${ROOM_MAX} rooms: the game's most` : games.length ? (rooms.length ? `${games.length} game, ${rooms.length} yours` : plural(games.length, "game room", "game rooms")) : rooms.length ? plural(rooms.length, "room", "rooms") : "No rooms yet"));
     const at = b.querySelector(".rp-list") ? b.querySelector(".rp-list").scrollTop : 0;
     b.replaceChildren(h("div.rp-head", h("b", "Rooms"), helpMark(HELP)), list, foot);
     list.scrollTop = at;
@@ -126,7 +160,7 @@ export function installRoomPick(editor, changes, opts = {}) {
     else if (e.key === "ArrowUp") to(i - 1);
     else if (e.key === "Home") to(0);
     else if (e.key === "End") to(picks.length - 1);
-    else if (i > 0 && (e.key === "F2" || e.key === "Delete")) {
+    else if (i > 0 && (e.key === "F2" || e.key === "Delete") && !picks[i].closest(".rp-grow")) {      // (not the game's rooms: they are the game's)
       const n = Number(picks[i].closest(".rp-row").dataset.room);
       e.preventDefault(); e.stopPropagation();
       if (e.key === "F2") rename(n); else del(n);
@@ -172,15 +206,15 @@ export function installRoomPick(editor, changes, opts = {}) {
     toast(`Room ${name} deleted${k ? `: ${plural(k, "object", "objects")} now Outside` : ""}. Undo brings it back.`, "info", { ms: 5000 });
     if (box && box.isConnected) { fill(box); const p = box.querySelector(".rp-row.on .rp-pick"); if (p) p.focus(); }
   }
-  function selectRoom(n) {
-    const hs = changes.roomObjects(n);
+  function selectRoom(n, g) {
+    const hs = g ? game.objects(n) : changes.roomObjects(n);
     if (!hs.length) return;
     close();
     if (editor.select) editor.select(hs);
   }
 
   offs.push(changes.on("changes:updated", later), changes.on("rooms:active", later));
-  if (editor.on) offs.push(editor.on("layout:loaded", () => { close(); later(); }));
+  if (editor.on) offs.push(editor.on("layout:loaded", () => { close(); later(); }), editor.on("rooms:changed", later));      // (rooms:changed: the game's room shown, lens.js pickRoom)
   paint();
   return {
     el, open, close, paint, newRoom, rename, del,

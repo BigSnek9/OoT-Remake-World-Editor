@@ -9,15 +9,14 @@ import { boxOf } from "./snap/magnets.js";
 import { areaOf, clampScale, defaultScale } from "./area.js";
 
 const round = (v) => Math.round(v * 1e6) / 1e6;
-const OOB_BOXES = ["safe_box", "kill_box", "walk_box", "light_zone", "room_change", "warp_corridor", "warp_door"];      // (nor into a Warp Corridor or a Warp Door: whole pieces placed from their own tiles, warp.js)      // (nor into a Room Change box: its two sides are its own, roomdoors.js)      // (nor into a Walk Map Box: the build makes the walk map in it, oot/navbake.py)      // (nor into a Light Zone: a look, not a wire piece, oot/lightzone.py)      // (nothing is changed into a Safe or Kill Box: the build does its own thing with them, oot/bounds.py)
+const OOB_BOXES = ["safe_box", "kill_box", "walk_box", "light_zone", "room_change"];      // (nor into a Room Change box: its two sides are its own, roomdoors.js)      // (nor into a Walk Map Box: the build makes the walk map in it, oot/navbake.py)      // (nor into a Light Zone: a look, not a wire piece, oot/lightzone.py)      // (nothing is changed into a Safe or Kill Box: the build does its own thing with them, oot/bounds.py)
 
 export function installLogicBoxes(editor, changes, { addMenuItem = null } = {}) {
   const toast = (m, k = "info", o) => (editor.ui && editor.ui.toast ? editor.ui.toast(m, k, o) : undefined);
   const obj = (h) => editor.objects.get(h);
   const B = () => (changes.triggerCard && changes.triggerCard.backend) || null;
   // (one of yours: the game's own walls and Areas are not changed into anything)
-  // (nor a warp member: its corridor's ends and its door find each other by what they are, edit/warp.js)
-  const mine = (a) => !!a && a.added === true && !!a.storeHash && !!logicBoxOf(a) && a.cutBox !== true && a.walkBox !== true && !a.oob && !a.lightZone && a.roomChange !== true && !a.warp;      // (nor a Room Change box: its sides are its own, edit/roomdoors.js)      // (a Cut Box, a Safe Box, a Kill Box: what the build does with them is their own: they stay one)
+  const mine = (a) => !!a && a.added === true && !!a.storeHash && !!logicBoxOf(a) && a.cutBox !== true && a.walkBox !== true && !a.oob && !a.lightZone && a.roomChange !== true;      // (nor a Room Change box: its sides are its own, edit/roomdoors.js)      // (a Cut Box, a Safe Box, a Kill Box: what the build does with them is their own: they stay one)
   const kitOf = async () => {
     const pl = changes.placeKit || (changes.snap && changes.snap.placer) || null;      // (the placer's kit: GET /api/kit, cached)
     const k = pl && pl.kit ? await pl.kit() : null;

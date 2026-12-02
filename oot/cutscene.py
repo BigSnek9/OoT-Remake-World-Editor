@@ -121,6 +121,20 @@ TEMPLATES = {
     # (a shake, a rumble and a flag: the Cut Studio's steps, oot/cutstudio.py TEMPLATES "s_shake_*", "s_rumble", "s_flag", found by _tpl)
     "act_weather": ("Dm_Kakariko_0050", "Event26", "EventWorldManagerController", "Event_SetWeatherForFlowchart"),
     "act_weather_reset": ("Dm_Kakariko_0050", "Event28", "EventWorldManagerController", "Event_ResetWeatherForFlowchart"),
+    # A DOOR'S TP CHANNEL (oot/tpdoor.py; a design decision, 2026-12-02): the door's own walk-through, then the game's steps after a door, a warp and a camera
+    "tp_wait_player": ("SageOfFire", "Event197", "Player_Event", "EventPlayerWait"),      # (FireTemple_DaruniaDemo: after the full door walk-through, before its fade)
+    "tp_fadeout": ("SageOfFire", "Event109", "UISystemActor", "EventEventFadeOut"),
+    "tp_warp": ("MiniGame_DampeRace", "Event304", "Player_Event", "EventPlayerWarpToTargetPosAndRot"),      # (a warp inside one map: Position, YAngle in degrees, UseDemoWait)
+    "tp_wait3": ("MiniGame_DampeRace", "Event254", "GameSystemActor", "EventWait"),      # (Dampe's: 3 frames, then the camera already in place for the fade back in)
+    "tp_cam": ("Dm_SY_GetInEvent", "Event269", "EventCamera", "EventMoveToTargetPosCamera"),      # (the camera on a point, looking at Link: AtVectorSetType 4 on Player_Event)
+    "tp_keep": ("MiniGame_DampeRace", "Event256", "EventCamera", "EventTriggerSendKeepStateMessageToPlayerCamera"),      # (120 frames kept, then back to Link)
+    "tp_wait30": ("MiniGame_DampeRace", "Event244", "GameSystemActor", "EventWait"),
+    "tp_fadein": ("MiniGame_DampeRace", "Event238", "UISystemActor", "EventEventFadeIn"),
+    "tp_playercam": ("DmF_SY_GameOver", "Event69", "EventCamera", "EventChangeTemporarilyToPlayerCamera"),      # (no exit camera: the void-out's own, the camera behind Link)
+    "tp_reset": ("DmF_SY_GameOver", "Event70", "EventCamera", "EventTriggerSendReserveCameraResetMessageToPlayerCamera"),
+    "tp_wait1": ("DmF_SY_GameOver", "Event71", "EventSystemActor", "EventWait"),
+    "tp_fadein_reset": ("DmF_SY_GameOver", "Event59", "UISystemActor", "EventEventFadeIn"),
+    "tp_door_keep": ("ForestTemple_OpenDoor_Room01To02", "Event11", "EventCamera", "EventTriggerSendKeepStateMessageToPlayerCamera"),      # (a door event's own end, after MoveTo_NoEndCamera)
 }
 # TELEPORT LINK's own event: the screen goes black, Link is put on the Link Spot (a DestinationAnchor named WARP_NAME among the requester's links; he takes its turn,
 # NotChangeRot false), the screen stays black for the game's 60 frames and comes back. An internal step {"warp": anchor name, "at": the spot [x, y, z], "terrain": the
@@ -511,6 +525,10 @@ def flow_file(game, b, cutscenes):
         return evfl.Event("", evfl.ACTION, actor=i, action=a.actions.index(action), params=params)
 
     for cs in cutscenes:
+        if cs.get("tp") is not None:      # (a door's TP Channel: its opening event, oot/tpdoor.py)
+            from . import tpdoor
+            evfl.add_entry_point(fc, cs["row"], tpdoor.entry(game, fc, act, cs))
+            continue
         if cs.get("plan") is not None:      # (a studio cutscene: lanes side by side, oot/cutstudio.py)
             from . import cutstudio
             evfl.add_entry_point(fc, cs["row"], cutstudio.entry(game, fc, act, cs, fc.name))
@@ -563,6 +581,10 @@ def rows(game, table, b_flow, cutscenes, base_rows=None):
     base = camerarow.row(game, table, base_rows)
     out = []
     for cs in cutscenes:
+        if cs.get("tp") is not None:      # (a door's TP Channel: the door's own row copied, its event this file's entry: oot/tpdoor.py)
+            from . import tpdoor
+            out.append(tpdoor.row(game, table, cs, b_flow))
+            continue
         if cs["steps"] and "studio" in cs["steps"][0]:      # (a studio cutscene: its world paused or running, the flows it calls: oot/cutstudio.py row)
             from . import cutstudio
             out.append(cutstudio.row(game, table, cs, b_flow, base_rows))

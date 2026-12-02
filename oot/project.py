@@ -559,7 +559,7 @@ class Store:
                         "text": "giving its own text to", "rail": "putting on a rail", "orbit": "setting circling", "lock": "locking", "trigger": "setting up a trigger for", "condition": ("starting" if "platform" in c else "opening" if "gate" in c else "making materialize" if c.get("style") == "materialize" or c.get("how") == "magic" else "making appear") + (f" (with {switch_of(c)})" if switch_of(c) else "")}.get(c.get("op"), c.get("op"))
                 out.append({"level": "untested", "code": "untested-in-game", "change": str(c.get("id")), "set": c.get("set"),
                             "message": f"{what} {t or 'this object'}: no change like this has been loaded by the game yet"})
-        for modname, fn in (("npc", "validate"), ("refs", "problems"), ("warp", "problems")):      # (warp: the Warp Corridors' checks, oot/warp.py)
+        for modname, fn in (("npc", "validate"), ("refs", "problems"), ("teleportcheck", "problems"), ("tpdoor", "problems")):      # (teleportcheck: a Teleport Link spot that would send Link straight back, oot/teleportcheck.py; tpdoor: the TP doors' channels, oot/tpdoor.py)
             f = optional(modname, fn)
             if f is None: continue
             try:

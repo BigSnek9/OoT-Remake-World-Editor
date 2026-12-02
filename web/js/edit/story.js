@@ -39,8 +39,8 @@
 //     pickIn3D(say, accept, done), dispose}   (mounted as changes.graph, tools.js: the name the other panels already call)
 import { h } from "./dom.js";
 import { makeWindow } from "../win.js";
-import { wiEl, fxOf, didOf, WHEN_KINDS, ENEMY_WHENS, ENEMY_ORDERS, ORDER_NUM, FOE_DETAIL } from "./wireicons.js";
-import { PCT, AMOUNT, BY, REACTS, ORDERS, pctOf, pctFlag, foeDid, orderSay, plural } from "./foewords.js";
+import { wiEl, fxOf, didOf, WHEN_KINDS, ENEMY_WHENS, ENEMY_ORDERS, ORDER_NUM as FOE_NUM, FOE_DETAIL, CHANNEL_THEN, CHANNEL, channelSay } from "./wireicons.js";
+import { PCT, AMOUNT, BY, REACTS, ORDERS as FOE_ORDERS, pctOf, pctFlag, foeDid, orderSay as foeOrderSay, plural } from "./foewords.js";
 import { SOUNDS, MUSIC, LIMITS, MAX_STEPS, MAX_ACTS, isAct, actSay, RUPEES, HEAL, SHAKES, RUMBLES, LONG_RUMBLES, RUMBLE_LEN, WEATHERS } from "./cutsteps.js";
 import { parseCheck, checkSay, withCount, checkMenu, COUNTS } from "./checks.js";
 import { TAB_ICONS, tabIcon } from "../tabs.js";
@@ -58,13 +58,19 @@ export const MAKES = { enemy_appear: ["enemies", ...ENEMY_WHENS], chest_appear: 
 const WEAK = new Set(["door_unlock"]);
 // what can wait (then.wait, oot/trigger.py WAIT) and what a shot can time (a cutscene's acts, oot/cutscene.py): the graph's Wait and Focus nodes' lists
 export const WAIT_OK = new Set(["gate_open", "enemy_appear", "firewall_on", "firewall_off", "seal_on", "seal_off", "rupeegate_on", "ladder_fall", "ladder_up", "log_fall", "torch_light", "torch_out", "box_off", "rupeegate_off", "platform_stop", "chest_disappear",
-  "chest_appear", "platform_start", "door_unlock", "door_lock", "box_on", "enemy_disappear", "gate_close", "teleport", ...ENEMY_ORDERS]);
+  "chest_appear", "platform_start", "door_unlock", "door_lock", "box_on", "enemy_disappear", "gate_close", "teleport", ...ENEMY_ORDERS, CHANNEL_THEN]);
 export const FOCUS_OK = new Set(["gate_open", "enemy_appear", "firewall_on", "firewall_off", "seal_on", "seal_off", "rupeegate_on", "door_lock", "door_unlock", "ladder_fall", "ladder_up", "log_fall", "torch_light", "torch_out", "platform_stop",
   "chest_appear", "platform_start", "box_on", "enemy_disappear", "gate_close"]);
 export const MAX_ALSO = 7;      // (a cutscene's more Triggers: oot/trigger.py MAX_ALSO)
 // AN ENEMY IS TOLD (oot/enemywhen.py ORDERS, since 2026-11-25): each order of one enemy is a slot of its own, and one of an amount (hurt 3, heal 5) is a row of its own,
 // so its slot is the enemy, the order and the amount; ENEMY WHENS with a detail (low health's percent, the attack, the reaction) keep it in the When's flag
-const ORDER_SET = new Set(ENEMY_ORDERS), REPORT = new Set(ENEMY_WHENS);
+const ORDER_SET = new Set([...ENEMY_ORDERS, CHANNEL_THEN]), REPORT = new Set(ENEMY_WHENS), FOE_SET = new Set(ENEMY_ORDERS);
+// A DOOR'S TP CHANNEL (wireicons.js CHANNEL_THEN; oot/tpdoor.py): a numbered Then as an order with an amount is, so its row is the door, the Then and the channel;
+// its number from CHANNEL, its words "leads to TP Channel 7"
+const ORDER_NUM = new Set([...FOE_NUM, CHANNEL_THEN]);
+const ORDERS = { ...FOE_ORDERS, [CHANNEL_THEN]: { say: "leads to TP Channel {n}", bare: "changes its TP Channel", menu: "Change its TP Channel…", n: true } };
+const orderSay = (kind, amount = null, many = false) => (kind === CHANNEL_THEN ? channelSay(amount, many) : foeOrderSay(kind, amount, many));
+const AMT = (then) => (then === CHANNEL_THEN ? CHANNEL : AMOUNT);      // (the number's range: a channel, else an enemy's amount)
 
 // one When as the store keeps it → {kind, on (scene hashes, no repeats), needs ("all" | "any", only with 2 or more), who, flag, not}
 export function termOf(w) {
@@ -222,7 +228,7 @@ const SAY = { chest_appear: ["appears", "appear"], enemy_appear: ["appears", "ap
   enemy_disappear: ["goes", "go"], seal_on: ["come up", "come up"], seal_off: ["open", "open"], box_on: ["appears", "appear"], rupeegate_on: ["appears", "appear"],
   ladder_fall: ["falls", "fall"], ladder_up: ["goes back up", "go back up"], log_fall: ["falls and breaks", "fall and break"], torch_light: ["lights", "light"], torch_out: ["goes out", "go out"], box_off: ["goes away", "go away"],
   rupeegate_off: ["goes away", "go away"], platform_stop: ["stops", "stop"], chest_disappear: ["disappears", "disappear"], teleport: ["", ""],
-  ...Object.fromEntries(ENEMY_ORDERS.map((k) => [k, [orderSay(k), orderSay(k, null, true)]])) };
+  ...Object.fromEntries([...ENEMY_ORDERS, CHANNEL_THEN].map((k) => [k, [orderSay(k), orderSay(k, null, true)]])) };
 const HOW = { drop: ["drops in", "drop in"], magic: ["appears by magic", "appear by magic"] };
 const sayOf = (then, n, how = null) => ((then === "chest_appear" && HOW[how]) || SAY[then] || ["changes", "change"])[n > 1 ? 1 : 0];
 const cap = (s) => String(s).replace(/^./, (c) => c.toUpperCase());
@@ -427,7 +433,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   }
   // (`amount`: an enemy's hurt, heal or set health, its row's)
   function wireSrc(s, target, then, amount = null) {
-    const amt = ORDER_NUM.has(then) ? amount || AMOUNT[0] : undefined;
+    const amt = ORDER_NUM.has(then) ? amount || AMT(then)[0] : undefined;
     if (s.from === null) return !!changes.wireInto(target, { when: s.kind, from: null, then, who: s.who || undefined, flag: s.flag || undefined, not: s.not || undefined, amount: amt });
     const r = B.wire(s.from, target, then, s.kind, { flag: s.flag || null, amount: amt });
     return !!(r && r.ok);
@@ -1126,19 +1132,19 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
   }
   // an order's amount in place ("takes [3] damage", "has its health set to [5] of 8": the "of" its full life, read from its files when all its objects share it)
   function amountEls(st, r) {
-    const many = r.targets.length > 1, [pre, post] = orderSay(r.then, "\u0000", many).split("\u0000"), v = r.amount || AMOUNT[0];
+    const many = r.targets.length > 1, [pre, post] = orderSay(r.then, "\u0000", many).split("\u0000"), v = r.amount || AMT(r.then)[0], [lo, hi] = AMT(r.then), ch = r.then === CHANNEL_THEN;
     const verb = ro() ? word(pre.trim()) : h("button.st-verb", { type: "button", "data-k": "story-verb", title: "What happens: click for another" }, pre.trim());
     if (!ro()) verb.onclick = () => verbMenu(verb, st, r);
-    const inp = h("input.z-input.st-num.st-cnum", { type: "number", min: String(AMOUNT[0]), max: String(AMOUNT[1]), step: "1", value: String(v), disabled: ro(), "data-k": "story-amount",
-      "aria-label": `How much (${AMOUNT[0]} to ${AMOUNT[1]})`, title: "In its own health units" });
+    const inp = h("input.z-input.st-num.st-cnum", { type: "number", min: String(lo), max: String(hi), step: "1", value: String(v), disabled: ro(), "data-k": "story-amount",
+      "aria-label": ch ? `TP Channel (${lo} to ${hi})` : `How much (${lo} to ${hi})`, title: ch ? "The channel it leads to from then on" : "In its own health units" });
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); inp.value = String(v); inp.blur(); } });
     inp.addEventListener("change", () => {
       const x = Math.round(Number(inp.value));
-      if (inp.value === "" || !Number.isFinite(x) || x < AMOUNT[0] || x > AMOUNT[1]) { inp.value = String(v); toast(`An amount from ${AMOUNT[0]} to ${AMOUNT[1]}.`, "warn", { ms: 4000 }); return; }
+      if (inp.value === "" || !Number.isFinite(x) || x < lo || x > hi) { inp.value = String(v); toast(ch ? `A TP Channel from ${lo} to ${hi}.` : `An amount from ${lo} to ${hi}.`, "warn", { ms: 4000 }); return; }
       if (x === v) return;
       setAmount(st, r, x);
     });
-    const lives = [...new Set(r.targets.map((x) => (B.lifeOf ? B.lifeOf(obj(x)) : null)))], life = lives.length === 1 ? lives[0] : null;
+    const lives = ch ? [] : [...new Set(r.targets.map((x) => (B.lifeOf ? B.lifeOf(obj(x)) : null)))], life = lives.length === 1 ? lives[0] : null;
     const out = [verb, inp];
     if (post.trim()) out.push(word(post.trim()));
     if (life) out.push(h("span.st-sub", { "data-k": "story-amount-of", title: "Its full health, from its files" }, `of ${life}`));
@@ -1451,7 +1457,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       box.append(menuHead(`The ${nm(x)}…`));
       let told = false;
       for (const s of ss) {
-        if (ORDER_SET.has(s.then) && !told) { told = true; box.append(menuHead("Tell it…")); }
+        if (FOE_SET.has(s.then) && !told) { told = true; box.append(menuHead("Tell it…")); }
         const b = menuItem(h("span.st-mi", wiEl(fxOf(s.then).icon), ORDER_SET.has(s.then) ? ORDERS[s.then].menu : cap(sayOf(s.then, 1)) || "Teleports Link here"), () => pick(s));
         const other = st ? slotStory(x, s.then) : null;
         if (other && other.key !== st.key) {
@@ -1505,6 +1511,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       flashKey = st.key;
       if (!ORDER_NUM.has(s.then)) { addThen(st, x, s.then); return; }
       // (hurt, heal, set health: how much, of its own health units; its full health said beside)
+      if (s.then === CHANNEL_THEN) { numMenu(anc, "TP Channel", { min: CHANNEL[0], max: CHANNEL[1], value: CHANNEL[0], whole: true, unit: "" }, (n) => addThen(st, x, s.then, null, n)); return; }      // (a door: which channel)
       const life = B.lifeOf ? B.lifeOf(a) : null;
       numMenu(anc, `${ORDERS[s.then].menu.replace(/…$/, "")}: how much`, { min: AMOUNT[0], max: AMOUNT[1], value: s.then === "foe_life" && life ? Math.max(1, Math.round(life / 2)) : AMOUNT[0], whole: true, unit: life ? `of ${life}` : "" },
         (n) => addThen(st, x, s.then, null, n));
@@ -1569,7 +1576,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     firewall_on: "Fire walls", firewall_off: "Fire walls", platform_start: "Lifts and platforms", seal_on: "Seal bars", seal_off: "Seal bars", box_on: "Trigger Boxes",
     rupeegate_on: "Silver Rupee Gates", ladder_fall: "Falling things", ladder_up: "Falling things", log_fall: "Falling things", torch_light: "Torches", teleport: "Link Spots",
     torch_out: "Torches", box_off: "Trigger Boxes", rupeegate_off: "Silver Rupee Gates", platform_stop: "Lifts and platforms", chest_disappear: "Chests",
-    ...Object.fromEntries(ENEMY_ORDERS.map((k) => [k, "Enemies"])) };
+    ...Object.fromEntries(ENEMY_ORDERS.map((k) => [k, "Enemies"])), [CHANNEL_THEN]: "Doors" };
   // (rows that share a name in their group say whose they are: "added" or "the game's"; hovering one shows which in 3D. Sorted rows: twins sit together)
   function twins(rows) {
     for (let i = 0; i < rows.length; i++) {
@@ -1819,7 +1826,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
     if (!opts.length) { toast(`The ${r.targets.length > 1 ? "objects only" : `${nm(r.targets[0])} only`} ${sayOf(r.then, r.targets.length)}.`, "info", { ms: 4000 }); return; }
     openMenu(anchor, (box) => {
       box.append(menuHead("Instead it…"));
-      for (const t of opts) box.append(menuItem(h("span.st-mi", wiEl(fxOf(t).icon), ORDER_SET.has(t) ? orderSay(t, ORDER_NUM.has(t) ? r.amount || AMOUNT[0] : null, r.targets.length > 1) : sayOf(t, r.targets.length)), () => reThen(st, r, t)));
+      for (const t of opts) box.append(menuItem(h("span.st-mi", wiEl(fxOf(t).icon), ORDER_SET.has(t) ? orderSay(t, ORDER_NUM.has(t) ? (t === CHANNEL_THEN) === (r.then === CHANNEL_THEN) && r.amount || AMT(t)[0] : null, r.targets.length > 1) : sayOf(t, r.targets.length)), () => reThen(st, r, t)));
     }, { cls: "st-menu" });
   }
   function reThen(st, r, then) {
@@ -1828,7 +1835,7 @@ export function installStory(editor, changes, { backend, wireCard = null, outlin
       const why = s.from === null ? freeWhy(s.kind, then) : (() => { const c = B.wireCheck(s.from, it.target, then, s.kind, s.flag || null); return c.ok || c.already ? null : c.why || "The build refuses it"; })();
       if (why && !/Already wired to this object's other slot|Already/.test(why)) { toast(`Can't: ${why}.`, "warn", { ms: 7000 }); return; }
     }
-    const amt = ORDER_NUM.has(then) ? r.amount || AMOUNT[0] : null;
+    const amt = ORDER_NUM.has(then) ? (then === CHANNEL_THEN) === (r.then === CHANNEL_THEN) && r.amount || AMT(then)[0] : null;      // (a channel is no amount: each its own)
     let ok = false;
     step(`Instead: ${ORDER_SET.has(then) ? orderSay(then, amt, r.targets.length > 1) : sayOf(then, r.targets.length)}`, () => {
       for (const it of r.items) {

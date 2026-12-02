@@ -723,8 +723,6 @@ export function installStudio(editor, changes) {
   function add(piece, p = null, { select = true } = {}) {
     const k = typeof piece === "string" ? maker.piece(piece) : piece;
     if (!k || !k.type) return null;
-    // (a Warp Corridor or a Warp Door is placed on a map, never made into a tile: its ends find each other by its marks, which a tile would not keep. edit/warp.js)
-    if (k.warp === "corridor" || k.warp === "door") { toast(`A ${k.name || "warp"} goes straight onto the map, not onto the bench.`, "info", { ms: 4500 }); return null; }
     const type = maker.typeOf ? maker.typeOf(k) || k.type : k.type;
     const b = Array.isArray(k.bounds) ? k.bounds : [[-0.5, 0, -0.5], [0.5, 1, 0.5]];
     let at = p ? p.slice() : null;

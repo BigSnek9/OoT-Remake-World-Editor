@@ -116,10 +116,7 @@ BLOCK = re.compile(r"MovableBox|SongOfTimeBlock|HammerSlipPillar|RedIce|_Block_"
 
 
 # THE LOGIC BOXES, in the tab's order (web/js/logicbox.js has their colours, in the same order)
-# (the Warp Corridor and the Warp Door last, a design decision, 2026-12-01: invisible boxes and spots too, beside the Teleport Spot and the Safe Box they are made of;
-# web/js/edit/warp.js)
-LOGIC_BOXES = ("trigger_area", "hit_box", "link_spot", "sw_invisible_wall", "sw_horse_wall", "cut_box", "cut_door_small", "cut_door_large", "cut_door_wood", "cut_door_fire", "cut_door_dodongo", "cut_door_jabu", "load_zone", "safe_box", "kill_box", "walk_box", "light_zone", "room_change", "song_spot",
-               "warp_corridor", "warp_door")
+LOGIC_BOXES = ("trigger_area", "hit_box", "link_spot", "sw_invisible_wall", "sw_horse_wall", "cut_box", "cut_door_small", "cut_door_large", "cut_door_wood", "cut_door_fire", "cut_door_dodongo", "cut_door_jabu", "load_zone", "safe_box", "kill_box", "walk_box", "light_zone", "room_change", "song_spot")
 
 
 def tab_of(p):

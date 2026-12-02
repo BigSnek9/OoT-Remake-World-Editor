@@ -20,9 +20,11 @@
 import { pieceName, shownName } from "./labels.js";
 import { countNames, normHash } from "./changes.js";
 import { typeOf, isChest, isEnemy, isTorch, isPlatform, isSwitchy } from "./chestlinks.js";
-import { ENEMY_WHENS, ENEMY_ORDERS, FX } from "./wireicons.js";
-import { orderSay, foeDid } from "./foewords.js";
-const ORDER_SET = new Set(ENEMY_ORDERS);      // (what an enemy can be told: oot/enemywhen.py ORDERS, each a slot of its own, changes.js slotOfThen)
+import { ENEMY_WHENS, ENEMY_ORDERS, FX, CHANNEL_THEN, channelSay } from "./wireicons.js";
+import { orderSay as foeOrderSay, foeDid } from "./foewords.js";
+// (and a door's TP Channel, wireicons.js CHANNEL_THEN: a numbered Then of a door, a slot of its own as an order is)
+const orderSay = (k, n = null, many = false) => (k === CHANNEL_THEN ? channelSay(n, many) : foeOrderSay(k, n, many));
+const ORDER_SET = new Set([...ENEMY_ORDERS, CHANNEL_THEN]);      // (what an enemy can be told: oot/enemywhen.py ORDERS, each a slot of its own, changes.js slotOfThen)
 
 // What GET /api/triggers answered on 2026-11-12 (only the buildable combos): used until the server answers, or when it
 // has no such route. The server's answer always wins.
@@ -65,7 +67,7 @@ const THEN_VERB = { chest_appear: "make a chest appear", gate_open: "open a gate
   ladder_fall: "make a ladder fall", ladder_up: "send a ladder back up", log_fall: "make a log fall", torch_light: "light a torch", torch_out: "put a torch out", box_off: "make a Trigger Box go away", rupeegate_off: "make a Silver Rupee Gate go away", platform_stop: "stop a lift", chest_disappear: "make a chest disappear", teleport: "teleport Link",
   foe_dmg: "hurt an enemy", foe_heal: "heal an enemy", foe_life: "set an enemy's health", foe_full: "fill an enemy's health", foe_kill: "defeat an enemy",
   foe_shield: "stop an enemy being hurt", foe_unshield: "let an enemy be hurt again", foe_blind: "stop an enemy seeing Link", foe_see: "let an enemy see Link again",
-  foe_home: "send an enemy home", foe_angry: "make an enemy attack Link" };
+  foe_home: "send an enemy home", foe_angry: "make an enemy attack Link", door_channel: "change a door's TP Channel" };
 const orderBare = (k) => orderSay(k);      // (an order without its amount: "takes damage", foewords.js)
 const art = (n) => `${/^[aeiou]/i.test(n) ? "an" : "a"} ${n}`;
 const either = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`);
@@ -102,6 +104,8 @@ const THEN_WORDS = {
   chest_disappear: { item: "Disappear when…", noun: "chest", plain: "The chest disappears." },
   // (Teleport Link: the screen goes black, Link is put on the Link Spot facing its way, the screen comes back. Each time. oot/trigger.py TELEPORT)
   teleport: { item: "Teleport here when…", noun: "Teleport Spot", plain: "Link teleports here." },
+  // (a door's TP Channel: from then on it leads to that channel's other door. oot/trigger.py DOOR_CHANNEL)
+  door_channel: { item: "Change TP Channel when…", noun: "door", plain: "The door leads to another TP Channel." },
 };
 // a Link Spot (changes.js SPOT: an added DestinationAnchor whose add says spot "link"): where Teleport Link puts Link
 export const isLinkSpot = (a) => !!a && a.spot === "link";
@@ -192,12 +196,13 @@ export function triggerBackend(editor, changes, { data = null } = {}) {
   // slotsOf runs on every pointer move of a wire drag: one pass over the combos when the rules change, not 11 per call)
   let ordRules = null, ordKinds = new Map();
   const orderSlots = (a) => {
-    if (!a || !isEnemy(a)) return [];
+    if (!a) return [];
     if (ordRules !== rules) { ordRules = rules; ordKinds = new Map(); }
     const ty = typeOf(a);
     let got = ordKinds.get(ty);
     if (!got) {
-      got = ENEMY_ORDERS.filter((k) => takes(k, a)).map((k) => ({ slot: k, then: k, label: String((THEN_WORDS[k] || {}).item || k).replace(/…$/, ""),
+      got = !isEnemy(a) ? (takes(CHANNEL_THEN, a) ? [{ slot: CHANNEL_THEN, then: CHANNEL_THEN, label: "Change TP Channel", sentence: "Change TP Channel when", joins: true, staysDone: false, order: true }] : [])      // (a door: its TP Channel; kept per type as an enemy's orders)
+        : ENEMY_ORDERS.filter((k) => takes(k, a)).map((k) => ({ slot: k, then: k, label: String((THEN_WORDS[k] || {}).item || k).replace(/…$/, ""),
         sentence: `${FX[k].label} when`, joins: true, staysDone: false, order: true }));
       ordKinds.set(ty, got);
     }
@@ -305,7 +310,7 @@ export function triggerBackend(editor, changes, { data = null } = {}) {
   }
   function fits(piece, when, x, slotThen = null) {
     const a = obj(x), target = obj(piece);
-    if (!a || !target || (x === piece && !(when === "door" && slotThen === "door_lock") && !(ORDER_SET.has(slotThen) && REPORT.has(when)))) return null;
+    if (!a || !target || (x === piece && !(when === "door" && (slotThen === "door_lock" || slotThen === CHANNEL_THEN)) && !(ORDER_SET.has(slotThen) && REPORT.has(when)))) return null;
     const combo = comboFor(target, when, slotThen);
     if (!combo) return null;
     const t = typeOf(a), then = combo.then, noun = (THEN_WORDS[then] || {}).noun || "object";
@@ -382,7 +387,7 @@ export function triggerBackend(editor, changes, { data = null } = {}) {
   function wireCheck(from, to, want = null, kind = null, flag = null) {
     const a = obj(from), b = obj(to);
     if (!a || !b) return { ok: false, why: null };
-    if (from === to && !(want && ORDER_SET.has(want) && reports(a)) && (!isDoorWhen(a) || (want && want !== "door_lock"))) return { ok: false, why: null };      // (only a door locks itself, once Link has gone through, and an enemy tells itself: changes.js selfOk)
+    if (from === to && !(want && ORDER_SET.has(want) && reports(a)) && (!isDoorWhen(a) || (want && want !== "door_lock" && want !== CHANNEL_THEN))) return { ok: false, why: null };      // (only a door locks itself, once Link has gone through, and an enemy tells itself: changes.js selfOk)
     const every = kindsOf(a), kinds = kind ? every.filter((k) => k === kind) : every;
     if (kind && every.length && !kinds.length) return { ok: false, why: plainWhy(kindWhy(kind, a) || `This object is never ${(DID[kind] || (() => "set off"))(a)}`) };
     if (!kinds.length) return { ok: false, why: "This object can't set anything off" };
@@ -401,6 +406,7 @@ export function triggerBackend(editor, changes, { data = null } = {}) {
     }
     const then = want || thenOf(b) || slotsOf(b)[0].then, slot = slotFor(b, then);
     // (an order only into an enemy that has it: a gate is never told to heal, nor a Keese to block; the server's why, oot/signals.py)
+    if (then === CHANNEL_THEN && !slot) return { ok: false, why: `Only a dungeon door can have a TP Channel, not ${art(pieceName(editor, changes, b))}` };
     if (ORDER_SET.has(then) && !slot) return { ok: false, why: isEnemy(b) ? "This enemy can't be told this: its files have no way to do it" : `Only an enemy can be told this, not ${art(pieceName(editor, changes, b))}` };
     // (a review check: one piece into both slots of one target would turn it on and off at once: refused, in words)
     if (slot && !ORDER_SET.has(then)) {      // (an order is no on / off pair: one enemy may hurt it and heal it)
@@ -528,7 +534,7 @@ export function triggerBackend(editor, changes, { data = null } = {}) {
     door_lock: "Already locks this door", enemy_appear: "Already makes this enemy appear", enemy_disappear: "Already makes this enemy go",
     seal_on: "Already brings these bars up", seal_off: "Already opens these bars", box_on: "Already makes this Trigger Box appear", rupeegate_on: "Already makes this gate appear",
     ladder_fall: "Already makes this ladder fall", ladder_up: "Already sends this ladder back up", log_fall: "Already makes this log fall", torch_light: "Already lights this torch", torch_out: "Already puts this torch out",
-    box_off: "Already makes this Trigger Box go away", rupeegate_off: "Already makes this gate go away", platform_stop: "Already stops this lift", chest_disappear: "Already makes this chest disappear", teleport: "Already teleports Link here" };
+    box_off: "Already makes this Trigger Box go away", rupeegate_off: "Already makes this gate go away", platform_stop: "Already stops this lift", chest_disappear: "Already makes this chest disappear", teleport: "Already teleports Link here", door_channel: "Already changes this door's TP Channel" };
   // does this piece start "on" (the server's `starts` option, a fire wall: burning from the start)?
   // a piece's `starts` option as it is now ("on" / "off" of a fire wall, "locked" / "unlocked" of a Door); null: it has none
   function startsVal(x) {
@@ -581,7 +587,7 @@ export function triggerBackend(editor, changes, { data = null } = {}) {
     foe_aware: () => "aware of Link", foe_calm: () => "calm again", foe_guard: () => "blocking a hit", foe_react: () => "reacting" };
   const THEN_SAY = { chest_appear: "appears", enemy_appear: "appears", gate_open: "opens", platform_start: "starts moving", door_unlock: "unlocks",
     firewall_on: "turns on", firewall_off: "turns off", gate_close: "closes", door_lock: "locks", enemy_disappear: "goes", seal_on: "appear", seal_off: "open", box_on: "appears", rupeegate_on: "appears", ladder_fall: "falls", ladder_up: "goes back up", log_fall: "falls", torch_light: "lights", torch_out: "goes out", box_off: "goes away", rupeegate_off: "goes away", platform_stop: "stops", chest_disappear: "disappears", teleport: "is where Link is put",
-    ...Object.fromEntries(ENEMY_ORDERS.map((k) => [k, orderBare(k)])) };
+    ...Object.fromEntries(ENEMY_ORDERS.map((k) => [k, orderBare(k)])), door_channel: channelSay() };
   // what a wire does in words, with an order's amount ("takes 3 damage")
   const sayThen = (then, w) => (ORDER_SET.has(then) && w && w.amount ? orderSay(then, w.amount) : THEN_SAY[then] || "changes");
   function whenWords(target, only = null) {
@@ -633,7 +639,7 @@ export function triggerBackend(editor, changes, { data = null } = {}) {
   }
   // does this slot go back when its sources let go (a floor plate, a timed torch: the server's latch default "resets", the
   // kit's staysDefault), Stays done being off? Never for a Then the server always keeps (a chest).
-  const FORCED = new Set(["chest_appear", "enemy_disappear", "teleport"]);   // (a teleport cannot go back, so "Follows the switches" means nothing on Teleport Link; 2026-11-17)
+  const FORCED = new Set(["chest_appear", "enemy_disappear", "teleport", CHANNEL_THEN]);      // (a TP Channel stays changed: kept in the save)   // (a teleport cannot go back, so "Follows the switches" means nothing on Teleport Link; 2026-11-17)
   // a fire wall stays by default, whatever its sources, and can be set to reset (oot/trigger.py STAYS_KEPT: the Fire Temple's own
   // plate clears its flag as Link steps off, and its segments come back and its plane relights; a design decision, 2026-11-25)
   const KEPT = new Set(["firewall_on", "firewall_off"]);

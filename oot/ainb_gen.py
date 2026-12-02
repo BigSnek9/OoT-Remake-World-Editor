@@ -968,7 +968,10 @@ def make_multi_module(game_logic, name, spec):
             sig = outs[0] if len(outs) == 1 else combiner(game_logic, new, specs, outs, o.get("join") or "and")
         else: sig = expr({"members": o["members"], "combine": o["combine"], "latch": False})
         if o.get("delay"): sig = delay_of(game_logic, new, specs, sig, float(o["delay"]))      # (a Wait before it: the game's HoldGeneralDelayBool)
-        flag_write(game_logic, new, specs, sig, o["flag"])
+        if o.get("flag"): flag_write(game_logic, new, specs, sig, o["flag"])
+        if o.get("clears"):      # (A DOOR'S TP CHANNEL, oot/tpdoor.py: the door's other channel flags cleared on the same rise, one frame: the game's pulse, as Fire Temple room 04
+            p_ = pulse_of(game_logic, new, specs, sig)      #  clears its other fire flag each time its switch turns on (PULSE_FROM))
+            for nm_ in o["clears"]: flag_clear(game_logic, new, specs, p_, nm_)
     for hid in spec.get("holders") or ():      # (A MODULE'S HOLDER, oot/signals.py module_holder: the game's EventRequestActor slot that never requests, as Graveyard_Adult's
         # UnderTheGrave_Prefab_6971 holds four: `EventRequestTrigger` a constant 0, Logic_Create 1)
         specs.append(slot(game_logic, new, "eventreq", hid))

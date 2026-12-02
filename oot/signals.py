@@ -495,7 +495,7 @@ def build_component(b, lay, changes, made, warn, touched, name):
     for c, cid in expanded:
         n = trigger.normalize(c)
         t, tk = n["then"], n["then"]["kind"]
-        sound = tk in trigger.SOUND_THENS + trigger.EVENT_THENS + trigger.ORDER_THENS      # (WR-11: the puzzle jingle, a Then with no target piece: step 5b. Teleport Link too: its Link Spot is no target module's. And an enemy's order: the enemy's own copy does it)
+        sound = tk in trigger.SOUND_THENS + trigger.EVENT_THENS + trigger.ORDER_THENS + (trigger.DOOR_CHANNEL,)      # (WR-11: the puzzle jingle, a Then with no target piece: step 5b. Teleport Link too: its Link Spot is no target module's. And an enemy's order: the enemy's own copy does it)
         if tk not in SUPPORTED_THENS and not sound: raise Unsupported(f"'{tk}'")
         cam = (c.get("then") or {}).get("camera")      # (None: not said; False: no camera; True: the camera. A gate defaults to the camera)
         game_ = False      # (the target is run by the level's own logic: its wires join its slot, oot/gameslot.py)
@@ -523,6 +523,15 @@ def build_component(b, lay, changes, made, warn, touched, name):
                 if head not in got["orders"]: raise ValueError(got["why"].get(head) or got["why"].get("*") or "This enemy can't be told to do this.")
             except ValueError as e:
                 warn.append(W("error", "enemy-order", str(e), change=cid, set=lay.id, hash=ts))
+                continue
+        elif tk == trigger.DOOR_CHANNEL:      # (A DOOR'S TP CHANNEL, oot/tpdoor.py: the door, one that can have a channel; its flags are written in step 5b)
+            ts = parse_hash(t["target"], made)
+            tw, ta = lay.find(ts)
+            from . import roomdoors
+            if ta is None: raise ChangeError(f"trigger: no door {hexh(ts)} in {lay.id} to switch")
+            if str(ta["Gyaml"]) not in roomdoors.door_types():
+                from .project import piece_name
+                warn.append(W("error", "condition-source", f"The {piece_name(str(ta['Gyaml']))} is not a door that can have a TP Channel.", change=cid, set=lay.id, hash=ts))
                 continue
         elif sound: ts = tw = ta = None
         else:
@@ -639,7 +648,7 @@ def build_component(b, lay, changes, made, warn, touched, name):
                 # door the level's own logic runs: a copy of the set's module writes the signal off the door's own slot, which all four key sets have at their top
                 # level with its IsPlayingEvent (oot/gamedoor.py finish, after keyed_doors). Before, the door went into a module of ours and the key lock was left off)
                 game_doors.add(h)
-            if h == ts and not (k in ("slidedoor", "doorpass") and tk == "door_lock"):      # (a door that locks once Link has gone through it: the room that shuts behind him)
+            if h == ts and not (k in ("slidedoor", "doorpass") and tk in ("door_lock", trigger.DOOR_CHANNEL)):      # (a door that locks once Link has gone through it: the room that shuts behind him)
                 raise ChangeError("trigger: a thing can't wait for itself")
             srcinfo[h] = (k, w, a)
             ons.append(h)
@@ -647,9 +656,9 @@ def build_component(b, lay, changes, made, warn, touched, name):
         combine, latch = trigger.options_of(n, [str((reported[h][1] if rep else srcinfo[h][2])["Gyaml"]) for h in ons])
         if load: latch = False      # (it never turns off: nothing to keep)
         if sound:      # (no latch and nothing remembered: the jingle plays on each rise of its Whens after the load, play_jingle. A Trigger Box that fires once rises once)
-            wires.append({"cid": cid, "n": n, "tk": tk, "ts": ts if tk in trigger.EVENT_THENS + trigger.ORDER_THENS else None, **({"order": cmd} if tk in trigger.ORDER_THENS else {}), "ons": ons, "combine": combine, "latch": False, "slot": None, "remember": False, "camera": False, "sound": True,
+            wires.append({"cid": cid, "n": n, "tk": tk, "ts": ts if tk in trigger.EVENT_THENS + trigger.ORDER_THENS + (trigger.DOOR_CHANNEL,) else None, **({"order": cmd} if tk in trigger.ORDER_THENS else {}), "ons": ons, "combine": combine, "latch": False, "slot": None, "remember": False, "camera": False, "sound": True,
                           **({"part_of": parts[cid]} if cid in parts else {}), **({"report": chk} if rep else {}), **nreads,
-                          **({"lead": float(t["wait"]) * LOGIC_FPS, "lead_hold": None, "wait_s": float(t["wait"])} if tk in trigger.EVENT_THENS + trigger.ORDER_THENS and t.get("wait") else {})})      # (a Wait before Teleport Link: step 5b)
+                          **({"lead": float(t["wait"]) * LOGIC_FPS, "lead_hold": None, "wait_s": float(t["wait"])} if tk in trigger.EVENT_THENS + trigger.ORDER_THENS + (trigger.DOOR_CHANNEL,) and t.get("wait") else {})})      # (a Wait before Teleport Link: step 5b)
             continue
         # THE LOAD RULE (MAKER 40: "at load, read my signal and start in that state"): a wire that "stays solved" remembers, whatever its When is (a crystal that put a wall out came back unhit and the wall lit again; a chest reset; an enemy came back), unless it says remember "back" or stays "resets"
         remember = t.get("remember") == "done" or (t.get("remember") is None and latch)
@@ -1298,6 +1307,19 @@ def build_component(b, lay, changes, made, warn, touched, name):
                                    **({"groups": groups, "join": "and"} if len(ws_) > 1 else {"delay": wire["lead"]} if wire.get("lead") else {})})
             notes.append(f"tell the enemy {hexh(wire['ts'])}: {wire['order']} ({cut_.row_name(b, lay.id, wire['cid'])})" + (f", {wire['wait_s']:g} s after" if wire.get("wait_s") else "")
                          + (f", when ALL of its {len(ws_)} Triggers are on" if len(ws_) > 1 else ""))
+            continue
+        if wire["tk"] == trigger.DOOR_CHANNEL:      # (A DOOR'S TP CHANNEL, oot/tpdoor.py: the channel's saved flag set and the door's other channel flags cleared, as the wire turns on
+            # (the game's pulse, Fire Temple room 04: one flag set and the other cleared each time its switch turns on); the door's own event reads them)
+            from . import tpdoor
+            n_ = len(spec.setdefault("orders", []))
+            ids = []
+            for f in reads_of(wire):
+                ids.append(f"Ch_{n_:02d}_{len(ids):02d}")
+                spec["sources"].append({"id": ids[-1], "kind": read_kind(f)})
+            fl, clears = tpdoor.switch_flags(b, lay, wire["ts"], wire["n"]["then"]["amount"], made)
+            spec["orders"].append({"members": ids, "combine": wire["combine"] if wire["n"]["when"]["kind"] != "enemies" else "or", "flag": fl, "clears": clears,
+                                   **({"delay": wire["lead"]} if wire.get("lead") else {})})
+            notes.append(f"door {hexh(wire['ts'])} leads to TP Channel {wire['n']['then']['amount']}" + (f", {wire['wait_s']:g} s after" if wire.get("wait_s") else ""))
             continue
         n_ = len(spec.setdefault("sounds", []))
         ids = []

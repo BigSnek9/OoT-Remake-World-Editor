@@ -39,7 +39,7 @@ import { installWater } from "./water.js";
 import { installFireRow } from "./firerow.js";
 import { installSpoutLift } from "./spoutlift.js";
 import { installTimeBlock } from "./timeblock.js";
-import { installWarps } from "./warp.js";
+import { installTpDoors } from "./tpdoor.js";
 import { installPieceInfo } from "./pieceinfo.js";
 import { installEnemyCard } from "./enemycard.js";
 import { installChestMemory } from "./chestmemory.js";
@@ -457,20 +457,11 @@ export function installTools(editor, changes) {
     const rawDyn = src.raw && (src.raw.Dynamic || src.raw.dynamic);
     if ((rawDyn && rawDyn.GetEventName !== undefined) || dyn.GetEventName !== undefined) dyn.GetEventName = null;
     if (Object.keys(dyn).length) spec.dynamic = dyn;
-    // (a Warp Corridor or a Warp Door: its copy is made fresh by edit/warp.js, from the kit when the copied one has gone since (a cut and paste))
-    const w = src.warp;
-    if (w && w.side === "corridor" && !w.part) spec.warpPiece = "warp_corridor";
-    else if (w && w.side === "door" && w.part === "box") spec.warpPiece = "warp_door";
     return spec;
   }
-  // (a warp member whose Warp Corridor or Warp Door is in the same list: that one's copy brings it, edit/warp.js)
-  const withoutWarpParts = (items) => {
-    const has = new Set(items.map((a) => a.hash));
-    return items.filter((a) => !(a.warp && a.warp.part && !(a.warp.side === "door" && a.warp.part === "box") && changes.ownerOf && has.has(changes.ownerOf(a.hash))));
-  };
   function duplicate() {
     wheelRest();   // (a wheel turn not written yet: written first, so this acts where the piece is shown)
-    const items = withoutWarpParts(targets());
+    const items = targets();
     if (!items.length) return;
     const step = prefs.grid || 1;
     // (one fence: its own step along its side, so the bars carry on evenly; repeatstep.js, oot/repeat.py)
@@ -857,8 +848,8 @@ export function installTools(editor, changes) {
   // where a Time Block moves: drag the handle on its other spot (timeblock.js; a design decision, 2026-11-24)
   changes.timeBlock = installTimeBlock(editor, changes, { canvas, scene, properties: props,
     busy: () => !!drag || !!grabber.grabbed || !!(changes.snap && changes.snap.placer && changes.snap.placer.active) });
-  // the Warp Corridor and the Warp Door: where a door leads, the corridor ends' wires written from their marks (warp.js; a design decision, 2026-12-01)
-  changes.warps = installWarps(editor, changes, { properties: props });
+  // a door's TP Channel in Properties (tpdoor.js; a design decision, 2026-12-02)
+  changes.tpPanel = installTpDoors(editor, changes, { properties: props });
   // a piece's settings as Properties tabs (enemycard.js, MAKER 24, 25 and 27 C3): Options, Behaviour, Appears, Stats
   const enemyCard = installEnemyCard(editor, changes, { properties: props });
   changes.enemyCard = enemyCard;
@@ -1032,7 +1023,7 @@ export function installTools(editor, changes) {
       removeEventListener("keydown", keydown, true); removeEventListener("keyup", keyup); removeEventListener("keydown", nudgeKey);
       gizmo.detach(); scene.remove(gizmo); scene.remove(pivot); gizmo.dispose(); offMount(); groundFrame.cancel();
       if (changes.logicPage) { changes.logicPage.dispose(); delete changes.logicPage; } if (changes.graph && changes.graph.dispose) changes.graph.dispose();      // (the Logic page and its rules)
-      offExit(); offArrowExit(); props.dispose(); if (changes.ground) changes.ground.dispose(); if (changes.brain) changes.brain.dispose(); if (changes.models) changes.models.dispose(); if (changes.studio) changes.studio.dispose(); if (changes.cutStudioPanel) changes.cutStudioPanel.dispose();if (changes.properties === props) delete changes.properties; enemyCard.dispose(); changes.chestMemory.dispose(); changes.objLight.dispose(); changes.spotNotes.dispose(); changes.people.dispose(); changes.animView.dispose(); changes.encounter.dispose(); water.dispose(); if (changes.fireRow) changes.fireRow.dispose(); if (changes.spoutLift) changes.spoutLift.dispose(); if (changes.timeBlock) changes.timeBlock.dispose(); if (changes.warps) { changes.warps.dispose(); delete changes.warps; } pieceInfo.dispose(); locks.dispose(); makePiece.dispose(); several.dispose(); wireCard.dispose(); wireHandle.dispose(); rails.dispose(); if (changes.spikes) changes.spikes.dispose(); if (changes.falls) changes.falls.dispose(); if (changes.lifts) changes.lifts.dispose(); triggerCard.dispose(); chests.dispose(); grabber.dispose(); rot.dispose(); pmenu.dispose(); for (const o of offActs) o(); for (const o of offWheel) o();
+      offExit(); offArrowExit(); props.dispose(); if (changes.ground) changes.ground.dispose(); if (changes.brain) changes.brain.dispose(); if (changes.models) changes.models.dispose(); if (changes.studio) changes.studio.dispose(); if (changes.cutStudioPanel) changes.cutStudioPanel.dispose();if (changes.properties === props) delete changes.properties; enemyCard.dispose(); changes.chestMemory.dispose(); changes.objLight.dispose(); changes.spotNotes.dispose(); changes.people.dispose(); changes.animView.dispose(); changes.encounter.dispose(); water.dispose(); if (changes.fireRow) changes.fireRow.dispose(); if (changes.spoutLift) changes.spoutLift.dispose(); if (changes.timeBlock) changes.timeBlock.dispose(); if (changes.tpPanel) { changes.tpPanel.dispose(); delete changes.tpPanel; } pieceInfo.dispose(); locks.dispose(); makePiece.dispose(); several.dispose(); wireCard.dispose(); wireHandle.dispose(); rails.dispose(); if (changes.spikes) changes.spikes.dispose(); if (changes.falls) changes.falls.dispose(); if (changes.lifts) changes.lifts.dispose(); triggerCard.dispose(); chests.dispose(); grabber.dispose(); rot.dispose(); pmenu.dispose(); for (const o of offActs) o(); for (const o of offWheel) o();
       if (changes.grab === grabber) delete changes.grab;
       if (changes.rotate === rot.rotate) { delete changes.rotate; delete changes.resetRotation; delete changes.openRotateMenu; }
       if (changes.openPieceMenu === pmenu.open) { delete changes.openPieceMenu; delete changes.openGroundMenu; delete changes.addMenuItem; }

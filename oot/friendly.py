@@ -221,18 +221,17 @@ GENTLE = {
     "song-spot": "This Song Spot can't listen for its song, so it was left out.",
     "enemies-untested": "This chest appears once every one of these enemies is defeated. That has not been tried in the game yet.",
     "song-spot-many": "This map has a lot of Song Spots. Each one is a live object, so too many can slow the game down.",
-    # (the Warp Corridor's checks, oot/warp.py: each problem's own words name the corridor and the end, so they are its "why": OWN_WORDS)
-    "warp-end-unpaired": "A Warp Corridor's end leads nowhere yet.",
-    "warp-door-unpaired": "This Warp Door leads nowhere yet.",
-    "warp-gone": "This Warp Door's corridor end is gone.",
-    "warp-id-twice": "Two corridors (or two doors) use the same number.",
-    "warp-part-missing": "A Warp Corridor or a Warp Door is missing one of its parts.",
-    "warp-wire-wrong": "A Warp Corridor's end isn't wired to its door.",
-    "teleport-lands-in-box": "Link would land inside a warp box and be sent straight back.",
-    "warp-other-map": "This Warp Door is in another map from its corridor.",
-    "warp-ages": "This Warp Door and its corridor are not for the same ages.",
-    "warp-once": "This warp box works only once, so Link could be trapped.",
-    "warp-not-safe": "A Warp Corridor's spot is outside its Safe Box.",
+    # (a Teleport Link spot inside a box that teleports every time, oot/teleportcheck.py: its own words are its "why": OWN_WORDS)
+    "teleport-lands-in-box": "Link would land inside a teleport box and be sent straight back.",
+    # (a door's TP Channel, oot/tpdoor.py: each problem's own words name the channel: OWN_WORDS)
+    "tp-alone": "This door's TP Channel has no other door, so it works as a normal door.",
+    "tp-crowd": "Three or more doors share one TP Channel, so none of them leads anywhere.",
+    "tp-other-map": "A TP Channel has doors in different maps.",
+    "tp-ages": "The doors on a TP Channel are not for the same ages.",
+    "tp-switch-none": "A rule switches a door to a TP Channel with no one other door.",
+    "tp-ganon": "Ganon's boss door can't have a TP Channel.",
+    "tp-row": "A way through this door names an event the game does not have, so it stays as it is.",
+    "tp-untested": "This TP door has not been tried in the game yet.",
 }
 # bad-change says what failed in its text: the words before the first colon pick a nicer line
 PREFIX = {"text": "This sign's words don't fit.", "rail": "This path doesn't look right.", "orbit": "This spike's circle doesn't look right.", "condition": "This link can't be built.",
@@ -245,8 +244,7 @@ BY_LEVEL = {"blocks": "Something needs fixing before you can play.", "likely": "
 
 
 OWN_WORDS = ("song-spot", "enemy-setting", "option-setting", "enemy-needs-path", "trigger-clash", "enemy-order", "enemy-trigger", "hit-box-many", "load-cutscene", "unit-count", "unit-alone",
-             "warp-end-unpaired", "warp-door-unpaired", "warp-gone", "warp-id-twice", "warp-part-missing", "warp-wire-wrong", "teleport-lands-in-box", "warp-other-map",
-             "warp-ages", "warp-once", "warp-not-safe")   # (codes whose own message is already the plain reason: it stays as the "why")
+             "teleport-lands-in-box", "tp-alone", "tp-crowd", "tp-other-map", "tp-ages", "tp-switch-none", "tp-ganon")   # (codes whose own message is already the plain reason: it stays as the "why")
 
 
 def message_for(problem):
@@ -492,17 +490,15 @@ TODO = {
     "song-spot": "Pick another song on its card, or remove the Song Spot.",
     "enemies-untested": "",
     "song-spot-many": "Take out some Song Spots if the map is slow to load.",
-    "warp-end-unpaired": "Pick a Warp Door for it under Properties, Warp, or leave it.",
-    "warp-door-unpaired": "Pick a corridor end under Properties, Warp.",
-    "warp-gone": "Pick another corridor end under Properties, Warp.",
-    "warp-id-twice": "Delete one of them and place it again.",
-    "warp-part-missing": "Undo the delete, or delete the rest and place a new one.",
-    "warp-wire-wrong": "",
     "teleport-lands-in-box": "Move the spot out of the box.",
-    "warp-other-map": "Place the Warp Door in the corridor's map.",
-    "warp-ages": "Give them the same ages.",
-    "warp-once": "",
-    "warp-not-safe": "Move the spot back inside the corridor.",
+    "tp-alone": "Give another door of this map the same TP Channel, or turn it off.",
+    "tp-crowd": "Give each pair of doors a channel of its own.",
+    "tp-other-map": "Give the doors in the other map a different channel.",
+    "tp-ages": "Give the two doors the same ages.",
+    "tp-switch-none": "Give that channel to exactly one other door of the map, or pick another channel in the rule.",
+    "tp-ganon": "Turn its TP Channel off.",
+    "tp-row": "",
+    "tp-untested": "Play and check it works as you want.",
 }
 TODO_BY_LEVEL = {"blocks": "Fix it or Undo it before you play.", "likely": "You can still play, but check it.",
                  "untested": ""}

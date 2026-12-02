@@ -86,10 +86,7 @@ export function installSeveral(editor, changes, { canvas, locked = () => false, 
   const textSelected = () => { try { return String(window.getSelection ? window.getSelection() : "").length > 0; } catch (e) { return false; } };
   function copy({ verb = "Copied" } = {}) {
     if (textSelected()) return false;   // (text picked on the page: the browser's own copy)
-    let items = sel().map((x) => editor.objects.get(x)).filter((a) => a && !a.ghost && !locked(a));
-    // (a warp member whose Warp Corridor or Warp Door is copied too: that one's paste brings it, edit/warp.js)
-    const has = new Set(items.map((a) => a.hash));
-    items = items.filter((a) => !(a.warp && a.warp.part && !(a.warp.side === "door" && a.warp.part === "box") && changes.ownerOf && has.has(changes.ownerOf(a.hash))));
+    const items = sel().map((x) => editor.objects.get(x)).filter((a) => a && !a.ghost && !locked(a));
     if (!items.length) return false;
     const at = items.map((a) => { const c = changes.current ? changes.current(a.hash) : null; return { a, p: ((c && c.p) || a.p).slice(), r: ((c && c.r) || a.r || [0, 0, 0]).slice(), s: ((c && c.s) || a.s || [1, 1, 1]).slice() }; });
     // (the group's base: the middle of it across, its lowest point up)

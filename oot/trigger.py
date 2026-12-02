@@ -105,7 +105,7 @@ MAX_ALSO = 7      # (a cutscene's more Whens: the AND / OR node's Triggers after
 LOAD_THENS = ("gate_open", "door_unlock", "enemy_appear", "firewall_on", "firewall_off", "enemy_disappear", "gate_close", "door_lock", "seal_on", "seal_off", "box_on", "rupeegate_on",
               "ladder_fall", "ladder_up", "log_fall", "torch_light", "torch_out", "box_off", "rupeegate_off", "platform_stop", "chest_disappear")      # (a torch lit from the load; a ladder down, or back up, from the load)
 THEN_KINDS = ("chest_appear", "gate_open", "platform_start", "door_unlock", "enemy_appear", "firewall_on", "firewall_off", "enemy_disappear", "gate_close", "door_lock", "seal_on", "seal_off", "box_on", "rupeegate_on", "ladder_fall", "ladder_up", "log_fall", "torch_light",
-              "torch_out", "box_off", "rupeegate_off", "platform_stop", "chest_disappear", "teleport") + ORDER_THENS
+              "torch_out", "box_off", "rupeegate_off", "platform_stop", "chest_disappear", "teleport") + ORDER_THENS + ("door_channel",)
 # TELEPORT LINK (a design decision, 2026-11-16: an Action that fades to black, warps Link to a preset spot and fades back in, as a fall
 # and void-out does): `{"kind": "teleport", "target": <a Link Spot>}`, the target a DestinationAnchor the maker placed (its add says `"spot": "link"`, the Toolbox's
 # Link Spot). Read from the game (tasks/RESEARCH.md section 12): the void-out itself (DmF_SY_FallDown) puts Link back on the game's own last safe ground
@@ -116,12 +116,27 @@ TELEPORT = "teleport"
 WAIT = (0.1, 30.0)      # (then.wait, seconds: the Logic graph's Wait node; the wire acts that long after its Whens turn on. oot/signals.py builds it, the game's HoldGeneralDelayBool)
 CAMERA_LEAD = (0.0, 8.0, 2.0)      # (then.camera_lead, seconds: least, most, the default. How long after the Focus cutscene's camera starts the thing acts: oot/ainb_gen.py camera_first. 2 s was seen in the game, card G12)
 EVENT_THENS = (TELEPORT,)      # (a Then whose target is not driven by logic: built as an event in the source's module, oot/signals.py step 5b)
+# A DOOR'S TP CHANNEL CHANGES (a design decision, 2026-12-02; oot/tpdoor.py): `{"kind": "door_channel", "target": <a door>, "amount": <the channel, 1..99>}`. From then
+# on the door leads to the other door of that channel; its own channel again takes it back. The number rides in `amount`, the numbered Then's own key (an enemy's
+# hurt 3): one shape for a Then with a number. Built by the signal layer as an enemy's order is: saved flags written in the module of what sets it off (the
+# channel's flag set, the door's other channel flags cleared, on the wire's rise: the game's pulse, Fire Temple room 04), read by the door's own event
+# (`EventQueryIsGameDataBool`, oot/tpdoor.py). Kept in the save, as the door's other settings. Not seen in the game
+DOOR_CHANNEL = "door_channel"
+CHANNELS = (1, 99)
+CHANNEL_NOTE = ("The wire sets a saved flag each time its Whens turn on, and the door's own opening event reads it: from then on the door leads to that channel's other door. "
+                "Kept in the save. Built from the files; not seen in the game.")
+
+
+def channel_ok(v):
+    """a TP Channel: a whole number CHANNELS[0]..CHANNELS[1] -> it, or ValueError"""
+    if isinstance(v, bool) or not isinstance(v, int) or not CHANNELS[0] <= v <= CHANNELS[1]: raise ValueError(f"a TP Channel is a whole number from {CHANNELS[0]} to {CHANNELS[1]}")
+    return v
 
 
 def no_piece_thens(kind):
     """what a When with no piece can set off (Link entering the area, a talk, a flag, Link's state): LOAD_THENS, a cutscene, a jingle, an enemy's order, a chest, a lift
     (their copied groups read the flag, or the always-on node, as they read an enemy wire's) and Teleport Link. The same for every kind: `kind` is kept for the callers"""
-    return LOAD_THENS + LOAD_SOUNDS + ORDER_THENS + ("chest_appear", "platform_start", TELEPORT)
+    return LOAD_THENS + LOAD_SOUNDS + ORDER_THENS + ("chest_appear", "platform_start", TELEPORT, DOOR_CHANNEL)
 
 
 def _no_piece_keys(w):
@@ -167,7 +182,8 @@ LABELS = {"switch": "A switch is pressed or hit", "torch": "A torch is lit", "br
           "chest_appear": "A chest appears", "gate_open": "A gate opens", "platform_start": "A platform starts moving",
           "door_unlock": "A door unlocks", "enemy_appear": "An enemy appears", "firewall_on": "A fire wall turns on", "firewall_off": "A fire wall turns off",
           "enemy_disappear": "An enemy disappears", "gate_close": "A gate closes", "door_lock": "A door locks", "seal_on": "Seal bars appear", "seal_off": "Seal bars open",
-          "box_on": "A Trigger Box appears", "rupeegate_on": "A Silver Rupee Gate appears", "ladder_fall": "A ladder falls", "ladder_up": "A ladder goes back up", "log_fall": "A log falls", "torch_light": "A torch lights", "torch_out": "A torch goes out", "platform_stop": "A lift stops", "chest_disappear": "A chest disappears", "box_off": "A Trigger Box goes away", "rupeegate_off": "A Silver Rupee Gate goes away", "play_jingle": "The puzzle jingle plays", "cutscene": "A cutscene plays", "teleport": "Link is teleported", **{k: v[0] for k, v in _enemywhen.ORDERS.items()}}
+          "box_on": "A Trigger Box appears", "rupeegate_on": "A Silver Rupee Gate appears", "ladder_fall": "A ladder falls", "ladder_up": "A ladder goes back up", "log_fall": "A log falls", "torch_light": "A torch lights", "torch_out": "A torch goes out", "platform_stop": "A lift stops", "chest_disappear": "A chest disappears", "box_off": "A Trigger Box goes away", "rupeegate_off": "A Silver Rupee Gate goes away", "play_jingle": "The puzzle jingle plays", "cutscene": "A cutscene plays", "teleport": "Link is teleported", **{k: v[0] for k, v in _enemywhen.ORDERS.items()},
+          DOOR_CHANNEL: "A door's TP Channel changes"}
 # A SOUND (WR-11): a Then with NO target piece, `{"kind": "play_jingle", "jingle": 0 | 1}`. Kept out of THEN_KINDS (the lists the editor shows) until the wiring screen is
 # redone; built by the signal layer only (oot/signals.py, oot/ainb_gen.py `play_jingle`). The values are the game's `BgmReadRiddleType`, both used by the game, counted in
 # its 46 logic files; which tune each one is has not been heard by us yet.
@@ -362,6 +378,11 @@ def normalize(c):
     if t.get("kind") == TELEPORT:      # (Link is put on a spot: nothing to choose but the spot)
         bad = [k for k in ("how", "camera", "mode", "lit") if t.get(k) not in (None, False)]
         if bad: raise ChangeError(f"trigger: Teleport Link takes no {bad[0]}")      # (stays and remember are left as they are and not used: it happens each time its Whens turn on)
+    elif t.get("kind") == DOOR_CHANNEL:      # (a door's TP Channel: the channel it leads to from then on, in amount)
+        bad = [k for k in ("how", "camera", "mode", "lit") if t.get(k) not in (None, False)]
+        if bad: raise ChangeError(f"trigger: '{LABELS[DOOR_CHANNEL]}' takes no {bad[0]}")
+        try: out["then"]["amount"] = channel_ok(t.get("amount"))
+        except ValueError as e: raise ChangeError(f"trigger: {e}")
     elif t.get("kind") in ORDER_THENS:      # (an enemy is told to do something: the amount of a numbered one)
         bad = [k for k in ("how", "camera", "mode", "lit") if t.get(k) not in (None, False)]
         if bad: raise ChangeError(f"trigger: '{LABELS[t['kind']]}' takes no {bad[0]}")
@@ -659,6 +680,9 @@ def _targets(t, pieces):
         return logic_general.source_types()["torch"], "Only a torch that can be lit can be put out this way (the torches a When can wait for)."
     if t == TELEPORT: return ["DestinationAnchor"], "Link can only be teleported onto a Teleport Spot (Objects, Logic Boxes)."
     if t in ORDER_THENS: return foe_targets(t), "Only an enemy whose own AI can be told to do this (oot/enemyreport.py: its files say which)."
+    if t == DOOR_CHANNEL:
+        from . import roomdoors
+        return roomdoors.door_types(), "Only a door that can have a TP Channel (the sliding, boss and hinged dungeon doors) can be switched to another channel."
     if t == "gate_close":
         from . import logic_general
         return sorted(logic_general.GATES), "The two gates in the kit (the wide gate and the shutter) can be closed again."
@@ -679,7 +703,7 @@ def combos():
                  "reason": None, "proven": {}}
             if w in REPORT_KINDS:      # (an enemy Trigger: the signal layer reads the enemy's report flag, any Then it builds; never the old way)
                 from . import enemyreport, signals
-                e["buildable"] = (t in signals.SUPPORTED_THENS or t in EVENT_THENS or t in ORDER_THENS) and savedflags.enabled()
+                e["buildable"] = (t in signals.SUPPORTED_THENS or t in EVENT_THENS or t in ORDER_THENS or t == DOOR_CHANNEL) and savedflags.enabled()
                 e["via"], e["several"] = ("signals", True) if e["buildable"] else (None, False)
                 ok_, why_, reacts_ = foe_pieces(w)      # (each kind's files read once: which can tell this one, why the others can't)
                 e["pieces"], e["refused"] = list(ok_), {}      # (none proven: the enemy side was seen in the game, these wires not yet. Why the others can't, and each one's reactions: once, in
@@ -707,7 +731,7 @@ def combos():
                 continue
             if w == DOOR:      # (a door Link goes through: the signal layer reads the flag its door set or its slot writes, any Then it builds; never the old way)
                 from . import signals
-                e["buildable"] = (t in signals.SUPPORTED_THENS or t in EVENT_THENS or t in ORDER_THENS) and savedflags.enabled()      # (an enemy told as Link goes through: built as Teleport Link is)
+                e["buildable"] = (t in signals.SUPPORTED_THENS or t in EVENT_THENS or t in ORDER_THENS or t == DOOR_CHANNEL) and savedflags.enabled()      # (an enemy told as Link goes through: built as Teleport Link is)
                 e["via"], e["several"] = ("signals", True) if e["buildable"] else (None, False)
                 e["pieces"] = door_types()
                 e["proven"] = {x: "no" for x in e["pieces"]}
@@ -729,6 +753,16 @@ def combos():
                 if not e["buildable"]: e["reason"] = "the saved flags are off"
                 e["refused"], (e["targets"], e["targetReason"]), e["choices"] = {}, _targets(t, pieces), choices(w, t, e["several"])
                 for k_ in ("stays", "remember"): e["choices"][k_].update(available=False, why="Link is teleported each time it is set off; nothing is kept.")
+                out.append(e)
+                continue
+            if t == DOOR_CHANNEL:      # (a door's TP Channel: the signal layer, any When it builds, its flags written in the module of what sets it off, as an order's)
+                e["buildable"] = savedflags.enabled()
+                e["via"], e["several"], e["noPiece"] = ("signals" if e["buildable"] else None), w not in NO_PIECE and e["buildable"], w in NO_PIECE
+                e["note"] = CHANNEL_NOTE
+                if not e["buildable"]: e["reason"] = "the saved flags are off"
+                e["refused"], (e["targets"], e["targetReason"]), e["choices"] = {}, _targets(t, pieces), choices(w, t, e["several"])
+                for k_ in ("stays", "remember"):
+                    if k_ in e["choices"]: e["choices"][k_].update(available=False, why="The door's channel is kept in the save once changed; set it back with another rule.")
                 out.append(e)
                 continue
             if t in ORDER_THENS:      # (an enemy is told to do something: the signal layer, any When it builds, the order set in the module of what sets it off)

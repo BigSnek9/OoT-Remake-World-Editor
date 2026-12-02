@@ -97,6 +97,8 @@ function frameRoom(x) {
   stopEasing();
   camera.position.copy(at.addScaledVector(dir, -Math.min(120, x.radius * 1.6 + 4)));
 }
+// the camera to room `id` of the game's (the Room picker's game rooms, gamerooms.js): as a click in this panel puts it; a room no piece carries stays put
+export function lookAtRoom(id) { const x = roomsNow().find((r) => r.id === id); if (x) frameRoom(x); }
 const shown = (id) => S.rooms.has(id);
 // the one room shown, when only one is: what a new piece goes into
 export const roomShown = () => { if (S.rooms.size !== 1) return null; const r = [...S.rooms][0]; return typeof r === "number" ? r : null; };

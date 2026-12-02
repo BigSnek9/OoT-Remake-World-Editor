@@ -22,7 +22,7 @@
 import { History } from "./history.js";
 import { cleanSteps } from "./cutsteps.js";
 import { isCheck, checkSay } from "./checks.js";
-import { ENEMY_ORDERS, ORDER_NUM, FOE_DETAIL } from "./wireicons.js";
+import { ENEMY_ORDERS, ORDER_NUM, FOE_DETAIL, CHANNEL_THEN, CHANNEL, channelOk, channelSay } from "./wireicons.js";
 import { detailOk, foeDid, orderSay, amountOk } from "./foewords.js";
 
 export const TOL = 1e-5;
@@ -136,8 +136,8 @@ export const WAIT = [0.1, 30];      // (then.wait, seconds: oot/trigger.py WAIT,
 export const TRIGGER_WHEN = ["switch", "torch", "enemies", "chest", "near", "broken", "struck", "door", "song", "foe_hit", "foe_hurt", "foe_stun", "foe_low", "foe_by", "foe_aware", "foe_calm", "foe_guard", "foe_react", "load", "talk", "flag", "check"];
 // (a door that locks once Link has gone through it: the room that shuts behind him. The one wire whose object is its own Trigger: oot/signals.py)
 // (and an enemy that tells itself: hit, then heal it; low on health, then it can't be hurt. oot/signals.py)
-const ORDER_SET = new Set(ENEMY_ORDERS);
-const selfOk = (when, then) => (when === "door" && then === "door_lock") || (/^foe_/.test(when) && ORDER_SET.has(then));
+const ORDER_SET = new Set([...ENEMY_ORDERS, CHANNEL_THEN]);      // (and a door's TP Channel: a Then with a number, its slot the door, the Then and the channel)
+const selfOk = (when, then) => (when === "door" && (then === "door_lock" || then === CHANNEL_THEN)) || (/^foe_/.test(when) && ORDER_SET.has(then));
 // AN ENEMY WHEN'S DETAIL (oot/enemywhen.py DETAIL, since 2026-11-25): low health's percent ("hp%:30"), the attack ("fire"), the reaction ("down"), kept in the
 // When's `flag` as Link's state's check is, so every path that carries a flag carries it. Checked; null when the When takes none
 function foeFlag(kind, flag) {
@@ -168,17 +168,18 @@ function noPieceWhen(kind, x = {}) {
 }
 const sameWhen = (a, b) => a.kind === b.kind && (a.who || null) === (b.who || null) && (a.flag || null) === (b.flag || null) && !!a.not === !!b.not;
 const whenKeys = (w) => ({ ...(w.who ? { who: w.who } : {}), ...(w.flag ? { flag: w.flag, not: !!w.not } : {}) });      // (what a talk's or a flag's When says besides its kind)
-const TRIGGER_THEN = ["chest_appear", "gate_open", "platform_start", "door_unlock", "enemy_appear", "firewall_on", "firewall_off", "gate_close", "door_lock", "enemy_disappear", "seal_on", "seal_off", "box_on", "rupeegate_on", "ladder_fall", "ladder_up", "log_fall", "torch_light", "torch_out", "box_off", "rupeegate_off", "platform_stop", "chest_disappear", "teleport", ...ENEMY_ORDERS];   // (ladder_fall / log_fall: the Deku Tree's Falling Ladder and Falling Log, oot/falls.py; torch_light: a torch lit from a wire; seal_*: Seal Bars, the game's enemy counter; rupeegate_on: a Silver Rupee Gate that appears; teleport: Link is put on a Link Spot)
+const TRIGGER_THEN = ["chest_appear", "gate_open", "platform_start", "door_unlock", "enemy_appear", "firewall_on", "firewall_off", "gate_close", "door_lock", "enemy_disappear", "seal_on", "seal_off", "box_on", "rupeegate_on", "ladder_fall", "ladder_up", "log_fall", "torch_light", "torch_out", "box_off", "rupeegate_off", "platform_stop", "chest_disappear", "teleport", ...ENEMY_ORDERS, CHANNEL_THEN];   // (ladder_fall / log_fall: the Deku Tree's Falling Ladder and Falling Log, oot/falls.py; torch_light: a torch lit from a wire; seal_*: Seal Bars, the game's enemy counter; rupeegate_on: a Silver Rupee Gate that appears; teleport: Link is put on a Link Spot)
 const TRIGGER_LABEL = { chest_appear: "Chest appears", gate_open: "Gate opens", platform_start: "Platform starts", door_unlock: "Door unlocks", enemy_appear: "Enemy appears",
   firewall_on: "Fire wall turns on", firewall_off: "Fire wall turns off", gate_close: "Gate closes", door_lock: "Door locks", enemy_disappear: "Enemy goes", seal_on: "Seal bars appear", seal_off: "Seal bars open", box_on: "Trigger Box appears", rupeegate_on: "Silver Rupee Gate appears",
   ladder_fall: "Ladder falls", ladder_up: "Ladder goes back up", log_fall: "Log falls", torch_light: "Torch lights", torch_out: "Torch goes out", box_off: "Trigger Box goes away", rupeegate_off: "Silver Rupee Gate goes away", platform_stop: "Lift stops", chest_disappear: "Chest disappears", teleport: "Teleport Link",
   foe_dmg: "Enemy is hurt", foe_heal: "Enemy is healed", foe_life: "Enemy's health is set", foe_full: "Enemy's health is filled", foe_kill: "Enemy is defeated",
   foe_shield: "Enemy can't be hurt", foe_unshield: "Enemy can be hurt again", foe_blind: "Enemy can't see Link", foe_see: "Enemy can see Link again",
-  foe_home: "Enemy goes home", foe_angry: "Enemy attacks Link" };
+  foe_home: "Enemy goes home", foe_angry: "Enemy attacks Link", door_channel: "TP Channel changes" };
 // (a slot's call on an order's row, opts.amount: only the wires of that amount, story.js; any other slot: every wire)
 const sameAmount = (c, opts) => opts.amount === undefined || !ORDER_SET.has(c.then.kind) || (c.then.amount || null) === (opts.amount || null);
 // an order's amount (oot/enemywhen.py ORDERS, then.amount: of the enemy's own life units), checked; null for an order with none
 function orderAmount(then, amount) {
+  if (then === CHANNEL_THEN) { if (!channelOk(amount)) throw new Error(`${TRIGGER_LABEL[then]}: a channel from ${CHANNEL[0]} to ${CHANNEL[1]}`); return amount; }      // (a door's TP Channel)
   if (!ORDER_NUM.has(then)) return null;
   if (!amountOk(amount)) throw new Error(`${TRIGGER_LABEL[then]}: an amount from 1 to 9999`);
   return amount;
@@ -221,20 +222,12 @@ export const lookZoneOf = (z) => {
   }
   return o;
 };
-// THE WARP MARK (edit/warp.js; a design decision, 2026-12-01): `editor.warp` on an add, the editor's only (the build never reads `editor`). A Warp Corridor's
-// members {id, side: "corridor", part?: "box" | "spot" | "safe" | "wall" | "look", end?: 1 | 2} (its anchor, the Safe Box, has no part); a Warp Door's
-// {side: "door", part: "box" | "spot", id?, end?} (id and end only while it leads to that corridor end). null: not a warp member
-export const WARP_PARTS = ["box", "spot", "safe", "wall", "look"];
-export const warpOf = (w) => {
-  if (!w || typeof w !== "object" || (w.side !== "corridor" && w.side !== "door")) return null;
-  const o = { side: w.side };
-  if (typeof w.id === "string" && /^W\d{1,6}$/.test(w.id)) o.id = w.id;
-  if (WARP_PARTS.includes(w.part) && (w.side === "corridor" || w.part === "box" || w.part === "spot")) o.part = w.part;
-  if (w.end === 1 || w.end === 2) o.end = w.end;
-  return o;
-};
+// A DOOR'S TP CHANNEL (setTp): a whole number TP_CHANNELS[0]..[1] (oot/trigger.py CHANNELS); a camera spot {pos, at}, each three finite numbers
+export const TP_CHANNELS = [1, 99];
+export const tpChannelOk = (v) => Number.isInteger(v) && v >= TP_CHANNELS[0] && v <= TP_CHANNELS[1];
+const tpSpotOk = (v) => !!v && typeof v === "object" && ["pos", "at"].every((k) => Array.isArray(v[k]) && v[k].length === 3 && v[k].every((x) => typeof x === "number" && Number.isFinite(x)));
 export const OFF_THENS = new Set(["firewall_off", "gate_close", "door_lock", "enemy_disappear", "seal_off", "torch_out", "box_off", "rupeegate_off", "platform_stop", "chest_disappear"]);
-export const slotOfThen = (then) => (OFF_THENS.has(then) ? "off" : ENEMY_ORDERS.includes(then) ? then : "on");      // (an order is a slot of its own: oot/enemywhen.py ORDERS)
+export const slotOfThen = (then) => (OFF_THENS.has(then) ? "off" : ENEMY_ORDERS.includes(then) || then === CHANNEL_THEN ? then : "on");      // (an order is a slot of its own: oot/enemywhen.py ORDERS)
 // THE CAMERA PIECE (a design decision, 2026-11-15: a Camera object with a clear cone in the 3D view, placed by hand, where the camera goes and the way it looks;
 // with Focus Cutscene on, one is put next to the thing it films, to be positioned): an added DestinationAnchor whose add
 // says what it films, `camera: {for: <the thing>, slot: "on" | "off" | "open"}` (oot/multi.py camera_piece: the Focus cutscene's camera stands on it and looks the way
@@ -623,8 +616,6 @@ export class ChangeStore {
       if (Array.isArray(spec.pivot)) c.editor = { ...(c.editor || {}), pivot: vec3(spec.pivot, "pivot") };
       // (room: a Full Room's kit id, oot/fullrooms.py: its name in the ledger, edit/index.js addLabel)
       if (typeof spec.room === "string" && spec.room) c.editor = { ...(c.editor || {}), room: spec.room };
-      // (warp: a member of a Warp Corridor or a Warp Door, edit/warp.js; its number comes after, in the placing's own step)
-      if (warpOf(spec.warp)) c.editor = { ...(c.editor || {}), warp: warpOf(spec.warp) };
       if (c.from && this.isDeleted(set, c.from)) throw new Error(`${c.from} is deleted`);
       // (Link's age: both by default where the area has a Child and an Adult map, a design decision, 2026-11-15; a copy of a game piece stays in its map)
       if (spec.ages !== undefined) c.ages = spec.ages;
@@ -732,22 +723,6 @@ export class ChangeStore {
       return true;
     });
   }
-
-  // a warp member's mark (edit/warp.js): mark as warpOf, or null to take it off. One undo step; the same mark again is no change
-  setWarp(hash, mark, opts = {}) {
-    const set = this._set(opts), h = normHash(hash);
-    return this._mutate(opts.label || "Warp", () => {
-      const a = this._addOf(h);
-      if (!a || !this._in(a, set)) throw new Error(`no add change for ${h}`);
-      const next = warpOf(mark), was = (a.editor && a.editor.warp) || null;
-      if (JSON.stringify(next) === JSON.stringify(was)) return false;
-      if (next) a.editor = { ...(a.editor || {}), warp: next };
-      else if (a.editor) { delete a.editor.warp; if (!Object.keys(a.editor).length) delete a.editor; }
-      return true;
-    });
-  }
-  // the warp mark of an add, or null
-  warpOfAdd(hash) { const a = this._addOf(normHash(hash)); return a && a.editor ? warpOf(a.editor.warp) : null; }
 
   // a Wall Eraser's shape (edit/eraser.js; oot/cut.py world_boxes): {kind, dabs}, or null for the plain box. One undo step
   setCutShape(hash, shape, opts = {}) {
@@ -1130,7 +1105,7 @@ export class ChangeStore {
   // AN ORDER'S AMOUNT (oot/enemywhen.py ORDERS: hurt, heal, set health; of the enemy's own life units): on the wires into it of opts.was's amount (all when not given).
   // One undo step; false when nothing changed
   slotAmount(target, then, amount, opts = {}) {
-    if (!ORDER_NUM.has(then)) throw new Error("slotAmount: only an enemy's hurt, heal or set health takes an amount");
+    if (!ORDER_NUM.has(then) && then !== CHANNEL_THEN) throw new Error("slotAmount: only an enemy's hurt, heal or set health, or a door's TP Channel, takes an amount");
     const amt = orderAmount(then, amount), set = this._set(opts), h = normHash(target);
     return this._mutate(`${TRIGGER_LABEL[then]}: ${amt}`, () => {
       let changed = false;
@@ -1507,7 +1482,7 @@ export class ChangeStore {
         else v[k] = x;
       }
       if (JSON.stringify(v) === JSON.stringify((c && c.values) || {})) return false;
-      if (!Object.keys(v).length && !(c && (c.remember || c.light))) { if (c) this.d.changes.splice(this.d.changes.indexOf(c), 1); return true; }
+      if (!Object.keys(v).length && !(c && (c.remember || c.light || c.tp))) { if (c) this.d.changes.splice(this.d.changes.indexOf(c), 1); return true; }
       if (!c) { c = { id: this._id(), set, op: "tune", hash: h }; this.d.changes.push(c); }
       c.values = v;
       return true;
@@ -1526,7 +1501,7 @@ export class ChangeStore {
       if (((c && c.remember) || null) === value) return false;
       if (value === null) {
         delete c.remember;
-        if (!Object.keys(c.values || {}).length && !c.light) this.d.changes.splice(this.d.changes.indexOf(c), 1);
+        if (!Object.keys(c.values || {}).length && !c.light && !c.tp) this.d.changes.splice(this.d.changes.indexOf(c), 1);
         return true;
       }
       if (!c) { c = { id: this._id(), set, op: "tune", hash: h, values: {} }; this.d.changes.push(c); }
@@ -1548,13 +1523,59 @@ export class ChangeStore {
       if (((c && c.light) || null) === value) return false;
       if (value === null) {
         delete c.light;
-        if (!Object.keys(c.values || {}).length && !c.remember) this.d.changes.splice(this.d.changes.indexOf(c), 1);
+        if (!Object.keys(c.values || {}).length && !c.remember && !c.tp) this.d.changes.splice(this.d.changes.indexOf(c), 1);
         return true;
       }
       if (!c) { c = { id: this._id(), set, op: "tune", hash: h, values: {} }; this.d.changes.push(c); }
       c.light = value;
       return true;
     });
+  }
+  // A DOOR'S TP CHANNEL (edit/tpdoor.js, oot/tpdoor.py; a design decision, 2026-12-02): kept on the door's tune change beside its values, as Light is:
+  // {"op": "tune", ..., "tp": {ch: 1..99, out?: "back", enter?: {pos, at}, exit?: {pos, at}}} (no out: Front, the door's +z side). patch: the keys to change, null
+  // takes one away; patch null (or ch null) turns it off. A door you placed or one of the game's. One undo step; the same again is no change
+  setTp(target, patch, opts = {}) {
+    const set = this._set(opts), h = normHash(target);
+    const off = patch === null || (patch && patch.ch === null);
+    return this._mutate(opts.label || (off ? "TP Channel off" : "TP Channel"), () => {
+      if (this.isDeleted(set, h)) throw new Error(`${h} is deleted`);
+      if (h.startsWith("@") && !this._addOf(h)) throw new Error(`no add change for ${h}`);
+      let c = this.d.changes.find((x) => x.op === "tune" && this._in(x, set) && x.hash === h);
+      const was = c && c.tp ? c.tp : null;
+      let next = null;
+      if (!off) {
+        next = { ...(was || {}) };
+        for (const [k, v] of Object.entries(patch || {})) {
+          if (!["ch", "out", "enter", "exit"].includes(k)) throw new Error(`TP Channel: no setting ${k}`);
+          if (v === null || v === undefined || (k === "out" && v === "front")) { delete next[k]; continue; }
+          if (k === "ch" && !tpChannelOk(v)) throw new Error(`TP Channel: a whole number from ${TP_CHANNELS[0]} to ${TP_CHANNELS[1]}`);
+          if (k === "out" && v !== "back") throw new Error("TP Channel: comes out front or back");
+          if ((k === "enter" || k === "exit") && !tpSpotOk(v)) throw new Error("TP Channel: a camera spot is {pos, at}, each three numbers");
+          next[k] = k === "enter" || k === "exit" ? { pos: v.pos.map(Number), at: v.at.map(Number) } : v;
+        }
+        if (next.ch === undefined) throw new Error("TP Channel: give it a channel first");
+        next = { ch: next.ch, ...(next.out ? { out: next.out } : {}), ...(next.enter ? { enter: next.enter } : {}), ...(next.exit ? { exit: next.exit } : {}) };
+      }
+      if (JSON.stringify(next) === JSON.stringify(was)) return false;
+      if (!next) {
+        delete c.tp;
+        if (!Object.keys(c.values || {}).length && !c.remember && !c.light) this.d.changes.splice(this.d.changes.indexOf(c), 1);
+        return true;
+      }
+      if (!c) { c = { id: this._id(), set, op: "tune", hash: h, values: {} }; this.d.changes.push(c); }
+      c.tp = next;
+      return true;
+    });
+  }
+  // a door's TP Channel {ch, out?, enter?, exit?} (a copy), or null when it is off
+  tpOf(target, opts = {}) {
+    const set = this._set(opts), h = normHash(target), c = this.d.changes.find((x) => x.op === "tune" && this._in(x, set) && x.hash === h);
+    return c && c.tp ? JSON.parse(JSON.stringify(c.tp)) : null;
+  }
+  // every door of a set with a TP Channel on: [{hash (store), ch}]. One pass over the changes (edit/tpdoor.js keeps it, rebuilt on changes:updated)
+  tpDoors(opts = {}) {
+    const set = this._set(opts);
+    return this.d.changes.filter((x) => x.op === "tune" && this._in(x, set) && x.tp && tpChannelOk(x.tp.ch) && !this.isDeleted(set, x.hash)).map((x) => ({ hash: x.hash, ch: x.tp.ch }));
   }
   lightOf(target, opts = {}) {
     const set = this._set(opts), h = normHash(target), c = this.d.changes.find((x) => x.op === "tune" && this._in(x, set) && x.hash === h);
@@ -1649,13 +1670,6 @@ export class ChangeStore {
         // (a COPY of what goes stays: a reported bug, 2026-11-25, deleting one of a duplicated or copy-pasted pair also erased the other. It
         // was made `from` it; it is now made from what that one was made from, with that one's own settings under its own: it builds as it did)
         for (const x of this.d.changes) if (x.op === "add" && !gone.has("@" + x.id) && gone.has(x.from)) standAlone(x, gone, this.d.changes, (h) => this._addOf(h));
-        // (a Warp Corridor that goes: the Warp Doors that led to it lead nowhere, in this same step; their wires into its spots go with them below. edit/warp.js)
-        const ends = new Set();
-        for (const x of this.d.changes) { const w = x.op === "add" && gone.has("@" + x.id) && x.editor ? warpOf(x.editor.warp) : null; if (w && w.side === "corridor" && !w.part && w.id) ends.add(w.id); }
-        if (ends.size) for (const x of this.d.changes) {
-          const w = x.op === "add" && !gone.has("@" + x.id) && x.editor ? warpOf(x.editor.warp) : null;
-          if (w && w.side === "door" && ends.has(w.id)) { delete w.id; delete w.end; x.editor.warp = w; }
-        }
         this.d.changes = this.d.changes.filter((x) => !(
           (x.op === "add" && gone.has("@" + x.id)) || gone.has(x.hash) || gone.has(x.to) || gone.has(x.from) ||
           (x.op === "condition" && (gone.has(x.chest) || gone.has(x.gate) || (x.on || []).some((o) => gone.has(o)))) ||
@@ -2036,7 +2050,6 @@ export class ChangeStore {
         ...(a.lightZone && typeof a.lightZone === "object" ? { lightZone: lookZoneOf(a.lightZone) } : {}),   // (a placed Light Zone: its look)
         ...(typeof a.solid === "boolean" ? { solid: a.solid } : {}),   // (Solid or not as set: the build bakes it or makes a solid copy; the Load meter counts by it)
         ...(a.editor && typeof a.editor.room === "string" ? { room: a.editor.room } : {}),   // (a Full Room's kit id, on its parts: the Load meter's rooms)
-        ...(a.editor && warpOf(a.editor.warp) ? { warp: warpOf(a.editor.warp) } : {}),   // (a warp member: edit/warp.js)
         ...(roomNoOk(a.roomNo) ? { roomNo: a.roomNo } : {}),   // (your room's number, newRoom: none is Outside)
       };
     } else {
@@ -2175,7 +2188,7 @@ export class ChangeStore {
         const verb = { switch: n > 1 ? "are pressed" : "is pressed", torch: n > 1 ? "are lit" : "is lit", enemies: n > 1 ? "are defeated" : "is defeated", chest: n > 1 ? "are opened" : "is opened" }[c.when.kind]
           || (/^foe_/.test(c.when.kind) ? foeDid(c.when.kind, c.when.flag) : "is done");
         if (ORDER_SET.has(c.then.kind)) {      // (an enemy is told: "The Stalfos takes 3 damage when the switch is pressed")
-          const tgt = nameOf(c.then.target), told = `${tgt} ${orderSay(c.then.kind, c.then.amount)}`;
+          const tgt = nameOf(c.then.target), told = `${tgt} ${c.then.kind === CHANNEL_THEN ? channelSay(c.then.amount) : orderSay(c.then.kind, c.then.amount)}`;
           return c.when.kind === "load" ? `${told} as Link enters the area` : free ? `${told} when ${free}` : `${told} when ${who} ${verb}`;
         }
         const what = { chest_appear: c.then.how === "magic" ? "Appears by magic" : c.then.how === "drop" ? "Drops in" : "Appears", gate_open: "Opens", platform_start: "Starts moving", door_unlock: "Unlocks", enemy_appear: "Appears" }[c.then.kind] || "Starts";
@@ -2229,7 +2242,6 @@ export class ChangeStore {
   ungroup(hash) {
     const a = this._addOf(normHash(hash)), parts = this.partsOf(a);
     if (!a || !parts.length) return 0;
-    if (a.editor && warpOf(a.editor.warp)) return 0;      // (a Warp Corridor or a Warp Door stays whole: its ends find each other by it. edit/warp.js)
     return this._mutate("Break apart", () => {
       // (a Full Room's model: a plain piece after, turned about its own origin; its kept middle goes, editor.pivot)
       for (const c of [a, ...parts]) { delete c.editor.group; delete c.editor.pivot; delete c.editor.room; if (!Object.keys(c.editor).length) delete c.editor; }

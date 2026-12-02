@@ -233,14 +233,16 @@ def label(actor, names=None):
 
 def load_set(game, cat, area, key):
     files = next(s["files"] for a in areas(game) if a["name"] == area for s in a["sets"] if s["name"] == key)
-    from . import breakable, climb, markers, ties
+    from . import breakable, climb, gamerooms, markers, ties
     actors, rails, types, marks, scenery, groups = [], [], {}, {}, set(), []
+    room_ids = set()
     wall_who, wall_names = {}, {}
     names = text_names(game)
     for rel in files:
         _, root, _ = byml.read(game.read(rel)[0])
         which = "Static" if rel.endswith("_Static" + SUFFIX) else "Dynamic" if rel.endswith("_Dynamic" + SUFFIX) else "-"
         groups += ties.groups_of(root, which)      # (the game's logic groups: what ties an exit's walk-in box to the exit, oot/ties.py)
+        room_ids |= gamerooms.used_in(root)        # (the room numbers its pieces and doorway groups carry: the game's rooms, oot/gamerooms.py)
         for a in root.get("Actors", []):
             t = a["Gyaml"]
             pres = a.get("Presence")
@@ -284,4 +286,5 @@ def load_set(game, cat, area, key):
     ladders = sorted(t for t in scenery if climb.is_ladder(game, t))
     # (and the scenery the game gives a life: a bomb cover over a hole, an archery target. oot/breakable.py)
     breakables = sorted(t for t in scenery if breakable.has_life(game, t))
-    return {"area": area, "set": key, "files": files, "actors": actors, "bounds": types, "rails": rails, "markers": marks, "wallWho": wall_who, "ladders": ladders, "breakables": breakables, "groups": groups}
+    return {"area": area, "set": key, "files": files, "actors": actors, "bounds": types, "rails": rails, "markers": marks, "wallWho": wall_who, "ladders": ladders, "breakables": breakables, "groups": groups,
+            "gameRooms": gamerooms.rooms(game, key, room_ids)}

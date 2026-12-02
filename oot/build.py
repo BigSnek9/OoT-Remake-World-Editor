@@ -547,6 +547,9 @@ class Builder:
             log.extend(f"{sid}: {x}" for x in lock_.boss_doors(self, lay, touched.setdefault(sid, {}), made, warn))      # (a boss door with its Boss lock on: the game's boss chain-lock set. Before the plain door set)
             from . import doorset
             log.extend(f"{sid}: {x}" for x in doorset.build_rest(self, lay, touched.setdefault(sid, {}), made, warn))      # (a sliding door no wire runs: its door set, no bars. oot/doorset.py)
+            if getattr(self, "tp_doors", None):      # (a door's TP Channel: its own opening events, once every door's strings are set. Only maps with one: oot/tpdoor.py)
+                from . import tpdoor
+                log.extend(f"{sid}: {x}" for x in tpdoor.apply(self, lay, touched.setdefault(sid, {}), made, warn))
             from . import dodongo
             log.extend(f"{sid}: {x}" for x in dodongo.travel(self, lay, warn))      # (Dodongo's lava pillar: Rise, Speed; the octagon floor's Bob)
             from . import movespike
@@ -1148,6 +1151,11 @@ class Builder:
             return lock.apply(self, lay, c, cid, made, warn, touched)
 
         if op == "tune":   # (a piece's settings: an enemy's behaviour, size and stats: oot.enemyset)
+            if c.get("tp") is not None:      # (a door's TP Channel: oot/tpdoor.py builds it once every door is set; the rest of the tune as before)
+                from . import tpdoor
+                line = tpdoor.take(self, lay, c, cid, made)
+                c = {k: v for k, v in c.items() if k != "tp"}
+                if not (c.get("values") or c.get("remember") or c.get("light") is not None): return line
             if c.get("light") is not None:      # (the object's Light choice: oot/objlight.py; the rest of the tune as before)
                 from . import objlight
                 h = parse_hash(c.get("hash"), made) if "hash" in c else None
