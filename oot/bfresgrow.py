@@ -88,7 +88,8 @@ def _layout(chunks, sizes):
 
 def rebuild(d, vb=None, idx=None):
     """the file with new vertex buffers and index lists. vb: {vertex buffer number: (vertex count, [bytes of each of its buffers])};
-    idx: {(shape, level of detail): (index bytes, index count, [(first byte, count)] sub-meshes)}. What is not named stays as it is."""
+    idx: {(shape, level of detail): (index bytes, index count, [(first byte, count)] sub-meshes[, the list's new format (2: 32-bit)])}. What is not named
+    stays as it is."""
     vb, idx = vb or {}, idx or {}
     p = plan(d)
     data_at, pool0 = p["data_at"], p["pool"]
@@ -108,10 +109,13 @@ def rebuild(d, vb=None, idx=None):
                 blob += b
             parts.append((c, count, bufs, rel, bytes(blob)))
         else:
-            if (c["shape"], c["lod"]) in idx: data, count, subs = idx[(c["shape"], c["lod"])]
+            fmt = None
+            if (c["shape"], c["lod"]) in idx:
+                data, count, subs, *more = idx[(c["shape"], c["lod"])]
+                fmt = more[0] if more else None      # (a list now in another number format: 32-bit, for more corners than 16 bits name)
             else: data, count, subs = bytes(d[data_at + c["off"]:data_at + c["off"] + c["size"]]), c["count"], c["subs"]
             if len(subs) != len(c["subs"]): raise GrowError("another number of sub-meshes")
-            parts.append((c, count, subs, None, bytes(data)))
+            parts.append((c, count, subs, fmt, bytes(data)))
         sizes.append(len(parts[-1][4]))
     offs, bsize = _layout(p["chunks"], sizes)
     block = bytearray(bsize)
@@ -123,6 +127,7 @@ def rebuild(d, vb=None, idx=None):
             for k, b in enumerate(extra): struct.pack_into("<I", out, c["sizes_at"] + k * 0x10, len(b))
         else:
             struct.pack_into("<I", out, c["at"] + 0x20, off)
+            if rel is not None: struct.pack_into("<I", out, c["at"] + 0x28, rel)
             struct.pack_into("<I", out, c["at"] + 0x2C, count)
             struct.pack_into("<I", out, c["bsz_at"], len(blob))
             for k, (so, sc) in enumerate(extra): struct.pack_into("<II", out, c["sub_at"] + k * 8, so, sc)

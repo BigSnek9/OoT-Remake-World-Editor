@@ -890,15 +890,18 @@ def voxels(game, ground, gone=None, paint=None, grow=None, safe=None, liquid=Non
         lo_x, hi_x = min(b[0] for b in boxes), max(b[1] for b in boxes)
         lo_z, hi_z = min(b[2] for b in boxes), max(b[3] for b in boxes)
         old, change = _voxel_ground(game, scene, st, pos)
-        groups = {}     # (cells together: the set's own whose records are one size; a variant a flag swaps in, alone)
+        groups, grids = {}, []     # (cells together: the set's own whose records are one size; a variant a flag swaps in, alone)
         for rel in files:
             if not lay and not dabs and not sb and os.path.getsize(game.path(rel)) < 2000: continue      # (an empty cell gets cubes only where they are laid)
             d, did = game.read(rel)
             x0, _, z0 = struct.unpack_from("<3i", d, 0x14); nx, _, nz = struct.unpack_from("<3I", d, 0x20)
+            grids.append((struct.unpack_from("<3i", d, 0x14), struct.unpack_from("<3I", d, 0x20)))
             w = vx.REACH
             if x0 > hi_x + w or z0 > hi_z + w or x0 + vx.BLOCK * nx < lo_x - w or z0 + vx.BLOCK * nz < lo_z - w: continue
             groups.setdefault(rel if "_presence_" in rel else bytes(d[0x34:0x37]), []).append((rel, d, did))
-        c, boxes_ = [0, 0, 0, 0, 0, 0, 0, 0, None, 0, ""], []      # (... then smallest cubes a filled Safe Box laid, and why none: "over" / "none")
+        c, boxes_ = [0, 0, 0, 0, 0, 0, 0, 0, None, 0, "", []], []      # (... then smallest cubes a filled Safe Box laid, and why none: "over" /
+        # "none", then the Safe Boxes that reach past the set's cells, left out there)
+        vfill, kind_none = 0, False
         for key, members in sorted(groups.items(), key=lambda kv: str(kv[0])):
             ws, i = (vx.NEAR, vx.REACH, None), 0
             mine = isinstance(key, bytes)
@@ -908,12 +911,15 @@ def voxels(game, ground, gone=None, paint=None, grow=None, safe=None, liquid=Non
             # neighbour's, so a variant can get them alone; copied columns (a set with no facts) still go in the set's own only)
             md = vx.made_facts(game, area, setname, key if mine else bytes(members[0][1][0x34:0x37]), old) if scene is not None else None
             new = mine or md is not None
+            # (with no made cubes (a map with no terrain; a variant whose set's own file has records of another size), its Safe Boxes are filled
+            # from the game's own floor cubes of these files, as the variant's own: oot/voxels.py `_floor_src`. Its ground gets no laid cubes)
+            fl = sb if md is None and sb else None
             while True:      # (the blocks a column's cubes may be laid from are taken apart too: near ones first; all of them for one with none within REACH)
                 box = None if ws[i] is None else (lo_x - ws[i], hi_x + ws[i], lo_z - ws[i], hi_z + ws[i])
                 cells = [vx.read(d, box) for _rel, d, _did in members]      # (only the columns the level reaches are taken apart)
                 far = []
                 done, n, moved_box = vx.settle_cells(cells, old, change, g, lay if new else None, far, dabs if mine else None, gc,
-                                                     sb if new else None, (area, setname) in (grow or ()), md, (liquid or {}).get((area, setname)))
+                                                     sb if new else None, (area, setname) in (grow or ()), md, (liquid or {}).get((area, setname)), fl)
                 if max(far, default=0) <= i: break
                 i = max(far)
             for (rel, d, did), cell in zip(members, done):
@@ -925,10 +931,21 @@ def voxels(game, ground, gone=None, paint=None, grow=None, safe=None, liquid=Non
                 c[6] += n.get("marked", 0); c[7] += n.get("outside", 0)
                 if c[8] is None and n.get("outside_at"): c[8] = n["outside_at"]
                 c[9] += n.get("filled", 0) if mine else 0
+                vfill = max(vfill, 0 if mine else n.get("filled", 0))
                 if n.get("fill_over"): c[10] = [list(b) for b in n["fill_over"]]      # (the boxes left out: too big)
-                elif n.get("fill_none") and not c[10]: c[10] = "none"
-            if moved_box and isinstance(key, bytes): boxes_.append(moved_box)
-        if c[0] or c[10]: counts[setname] = c
+                elif n.get("fill_none") and not c[10]:
+                    if n.get("fill_kind"): kind_none = True
+                    else: c[10] = "none"
+            # (the game's box grows to the set's own files' cubes; with no made cubes, to a variant's filled ones too: the set's own file may
+            # get none, the Forest Temple's of 208-bit records)
+            if moved_box and (isinstance(key, bytes) or fl is not None): boxes_.append(moved_box)
+        if not c[9]: c[9] = vfill      # (none in the set's own files: those of a file the game swaps in by a flag, which it reads instead)
+        if kind_none and not c[9] and not c[10]: c[10] = "none"      # (a file whose records are of no kind in the program's table 0x3ee8840
+        # gets no fill. Every such file with cubes has variants a flag swaps in for it, of the table's kinds (the Forest Temple's, the training
+        # ground's, the Water Temple's, the Graveyard's): where those are filled, nothing is said. Seen in the Spirit Temple and the Graveyard: Link's
+        # ground is read from the variant; that the Forest Temple, the training ground and the Water Temple read theirs so is not seen)
+        c[11] = vx.fill_past(grids, sb, (liquid or {}).get((area, setname)))      # (past the set's cells: there no cubes, as its grid is not grown)
+        if c[0] or c[10] or c[11]: counts[setname] = c
         if boxes_:      # (the game's box of the set's cubes, Game/VolumeStatsAABB: past it a player is out of bounds. It grows to the cubes moved and laid)
             from . import byml
             rel = f"Game/VolumeStatsAABB/{setname}.game__VolumeStatsAABB.bgyml"

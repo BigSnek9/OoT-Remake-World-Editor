@@ -1029,6 +1029,29 @@ def _fill(origin, safe, left=None, liquid=None):
     return c[(c >= 0).all(1) & (c < 1 << _BITS).all(1)]
 
 
+def fill_past(grids, safe, liquid=None):
+    """the Safe Boxes (with a height) of `safe` part of whose fill (`_fill`) lies past all of a set's cells, `grids` [(origin (x, y, z) m,
+    blocks along x y z)] (every file's header): a set's grid is never grown (`_floor_src`), so there it gets no cubes. Each box's own fill is
+    made only when its square, a metre wider, leaves the cells' blocks"""
+    if not grids: return []
+    o = np.min(np.array([g[0] for g in grids], np.int64), 0) - 16 * int(BLOCK)      # (16 blocks under the lowest: a box below every cell counts too)
+    have = set()
+    for c0, dims in grids:
+        b = (np.array(c0, np.int64) - o) // int(BLOCK)
+        have |= {(int(b[0]) + i, int(b[1]) + j, int(b[2]) + k) for i in range(dims[0]) for j in range(dims[1]) for k in range(dims[2])}
+    origin, out = tuple(float(v) for v in o), []
+    blk = lambda v, a: int(np.floor((v - origin[a]) / BLOCK))
+    for g in safe or ():
+        if len(g) != 7 or not _shape_ok(g): continue
+        x0, x1, z0, z1 = _reach(g)
+        y0, y1 = g[5] - g[6], g[5] + g[6]
+        if all((i, j, k) in have for i in range(blk(x0 - 1, 0), blk(x1 + 1, 0) + 1) for j in range(blk(y0 - 1, 1), blk(y1 + 1, 1) + 1)
+               for k in range(blk(z0 - 1, 2), blk(z1 + 1, 2) + 1)): continue
+        F = _fill(origin, [g], None, liquid)
+        if len(F) and not all(tuple(b) in have for b in _rows(F >> DEPTH).tolist()): out.append([float(v) for v in g])
+    return out
+
+
 class PlayArea:
     """the play area of a set's cells as a level leaves them, and the marks each smallest cube gets from it (above). `leaves` int64 (n, 3):
     the game's smallest cubes (as `_flat` counts them from the block corner `origin`, m; kept as whole metres from it, `_flat`, so its
@@ -1437,6 +1460,80 @@ def _rooms(rec, at, new, cubes, recs):
     for i in range(8): rec[:, at + i] = (r >> i) & 1
 
 
+# A SAFE BOX FILLED WHERE THERE IS NO TERRAIN (2026-12-01: in Inside the Deku Tree, the Forest Temple, Bottom of the Well and Gerudo Training
+# Ground a Safe Box got no cubes: `made_facts` reads its floor cube against the terrain, and those maps have none, or their files of these
+# records have none to read it from). A dungeon's cubes, read from its files (tasks/GROUND.md 20): a 227-bit smallest record (fields at the
+# bits of the program's table 0x3ee8840: Intersect 0, InWater 6, IsWaterSurface 7, DungeonRoomId 8, OnGroundRoomArea 16, GlobalWindFlow 17,
+# IntersectForAir 113, SixDirMaterials 119, buffer 215, IntersectWater 221), a 155-bit 4 m record and an 18-bit 2 m one. On every floor cube of
+# the game's (fields 0 and 16 = 4, 19 = 0) Intersect, IntersectForAir, buffer and IntersectWater are one value in every dungeon; the room, the
+# 96 wind bits and the six materials change from place to place (the wind is all but one of a kind per cube: 3,667 kinds in the Deku Tree's
+# 3,798 floor cubes), so no one record is "the" floor cube. A filled cube takes, whole, the records of the game's floor cube nearest it (per 4 m
+# cube, as `_rooms` finds a room): its smallest record (room, wind and materials included) and its 4 m record; the 2 m record says floor
+# alone, as made cubes' do (the commonest 2 m record over the game's floor cubes in every dungeon). Only dry floor cubes are taken (InWater and
+# IsWaterSurface 0, and a 4 m cube saying floor alone with no water face: a design decision, 2026-12-01, so a fill never says "water" where the
+# game's own cubes have none). A filled cube's records are so field for field one of the game's own floor cubes'. Where the fill reaches past
+# the set's cells (a file's blocks are its whole grid: Inside the Deku Tree's 2 x 2 x 2 of 250 m, -250 to 250 m every way) it is left out: the
+# game's tools sized each grid to its map, and whether the game reads a grid grown past that is not known, so none is grown (`fill_out`).
+FLOOR_WATER = {227: (6, 7), 249: (6, 7), 219: (6,)}      # (bits of a smallest record that say water: InWater, IsWaterSurface (219: field 7 is WaterMat_))
+BIG_WATER = {155: (30, 149), 164: (30, 158)}            # (of a 4 m record: IsWaterSurface, and where IntersectWater starts)
+_MID = np.zeros(18, np.uint8)
+_MID[[2, 8]] = 1                                        # (a 2 m record saying floor alone: fields 0 and 16 = 4, as `made_facts`' "mid")
+
+
+def _floor_src(rec, big, bits):
+    """bool per smallest cube of the game's (records `rec`, the records of their 4 m cubes `big`): one a Safe Box's fill may take its records
+    from (above); None where the records are not of a kind the program's table has"""
+    kind, b16 = KINDS.get(bits[DEPTH]), BIGS.get(bits[6])
+    if kind is None or b16 is None or bits[7] != 18 or bits[DEPTH] not in FLOOR_WATER or bits[6] not in BIG_WATER: return None
+    m = (_f6(rec, 0) == 4) & (_f6(rec, kind[0]) == 4) & (_f6(rec, kind[1]) == 0)
+    for b in FLOOR_WATER[bits[DEPTH]]: m &= rec[:, b] == 0
+    if bits[DEPTH] == MARKS: m &= rec[:, OUT] == 0      # (outdoors: inside the play area)
+    s, w = BIG_WATER[bits[6]]
+    return m & (_f6(big, 0) == 4) & (_f6(big, b16) == 4) & (big[:, s] == 0) & (_f6(big, w) == 0)
+
+
+def floor_any(game, area, set_, bits):
+    """bool: the set's own cells of record sizes `bits` have a floor cube a Safe Box's fill may take its records from (`_floor_src`). Read once
+    per set (for the editor's cubes, `moved`: the build reads the cells it writes)"""
+    key = (game.folder, area, set_, bytes(bits), "floor")
+    with _lock:
+        if key in _facts: return _facts[key]
+    out = False
+    if re.fullmatch(r"\w+", area or "") and re.fullmatch(r"\w+", set_ or ""):
+        root = game.path("Phive/VolumeStats/%s" % area)
+        for p in sorted(glob.glob(os.path.join(root, set_ + ".bpvsts.zs")) + glob.glob(os.path.join(root, set_ + "_X*_Z*.bpvsts.zs"))):
+            if out or "_presence_" in os.path.basename(p) or os.path.getsize(p) < 2000: continue
+            d = game.read("Phive/VolumeStats/%s/%s" % (area, os.path.basename(p)))[0]
+            if bytes(d[0x34:0x37]) != bytes(bits): continue
+            for parts in read(d).blocks:
+                if not parts: continue
+                (c8, r8), (c6, r6) = parts[DEPTH], parts[6]
+                k6 = _key(c6)
+                o6 = np.argsort(k6)
+                core = _core(c8)
+                m = _floor_src(r8[core], r6[o6[np.minimum(np.searchsorted(k6[o6], _key(c8[core] >> 2)), len(k6) - 1)]], {6: bits[0], 7: bits[1], DEPTH: bits[2]})
+                if m is None: break
+                if m.any(): out = True; break
+    with _lock: _facts[key] = out
+    return out
+
+
+def _nearest_floor(cubes, new):
+    """for each smallest cube `new`, the index of the one of `cubes` (both as `_flat` counts them) nearest the middle of its 4 m cube (per
+    4 m cube, as `_rooms`), and the farthest of those distances (m)"""
+    big = _rows(new >> 2)
+    C, M = _flat(cubes).astype(np.float64), _flat(big * STEP).astype(np.float64) + 1.5      # (in metres: across a block's side too)
+    cc = (C * C).sum(1)
+    best, dist = np.zeros(len(big), np.int64), np.zeros(len(big))
+    step = max(1, 4000000 // max(len(C), 1))      # (a bounded matrix at a time)
+    for i in range(0, len(big), step):
+        m = M[i:i + step]
+        d = cc[None, :] - 2.0 * (m @ C.T)
+        j = d.argmin(1)
+        best[i:i + step], dist[i:i + step] = j, d[np.arange(len(j)), j] + (m * m).sum(1)
+    return best[np.searchsorted(_key(big), _key(new >> 2))], float(np.sqrt(max(dist.max(), 0.0))) if len(dist) else 0.0
+
+
 def settle(origin, leaves, old, change, gone=None, lay=None, rows=None, far=None, inside=None, paint=None, area=None, safe=None, made=None):
     """the build's whole rule on cubes (a set's, or a cell's; `leaves` as `plan` takes them): ground cubes follow the ground (`plan`), those on
     removed pieces come down (`gone`, `Gone.fall`), and new ground gets cubes where none lies on it (`lay`: [(x, z, r)] circles, world metres,
@@ -1637,8 +1734,11 @@ def shifted(origin, rows, leaves, old, change, gone=None, lay=None):
     return _after(origin, leaves, big, inv, src, dst, how)[1]
 
 
-def settle_cells(cells, old, change, gone=None, lay=None, far=None, paint=None, grow=None, safe=None, wall=None, made=None, liquid=None):
-    """`liquid`: the set's liquid boxes, which a filled Safe Box keeps out of (`_dry`).`settle` on cells of one set together, as `read` took them apart (a column's cubes may be laid from a neighbour's; their records must be
+def settle_cells(cells, old, change, gone=None, lay=None, far=None, paint=None, grow=None, safe=None, wall=None, made=None, liquid=None, floor=None):
+    """`liquid`: the set's liquid boxes, which a filled Safe Box keeps out of (`_dry`). `floor`: with no `made`, the Safe Boxes (as `safe`'s) a
+    set fills with the game's own floor cubes of these cells (`_floor_src`, `_nearest_floor`: a map with no terrain, a file the game swaps in by a
+    flag); it fills only those, and lays no cubes on their ground ("fill_kind": no fill, as the records are not of a kind the program's table
+    has). `settle` on cells of one set together, as `read` took them apart (a column's cubes may be laid from a neighbour's; their records must be
     the same size: oot/ground.py voxels). -> ([the cell changed, or None where it is as it was], {"moved", "fell", "laid", "lost", "painted"}
     in 4 m cubes and {"marked": smallest cubes whose play-area marks changed, "outside": smallest columns with cubes of the level's ground
     (moved, came down, laid or painted) out of the play area far enough for the abyss, "outside_at": [x, y, z] m of one of them or None,
@@ -1672,7 +1772,7 @@ def settle_cells(cells, old, change, gone=None, lay=None, far=None, paint=None, 
                 C[lv].append(parts[lv][0].astype(np.int64) + bb * (1 << lv)); R[lv].append(parts[lv][1])
             if known: MK.append(rec_marks(parts[DEPTH][1]))
     none = [None] * len(cells), {}, None
-    if not C[DEPTH] and not lay and not paint and not safe: return none
+    if not C[DEPTH] and not lay and not paint and not safe and not floor: return none
     C[DEPTH] = np.concatenate(C[DEPTH]) if C[DEPTH] else np.zeros((0, 3), np.int64)
     own8 = _core(C[DEPTH])
     L = C[DEPTH][own8]      # (the blocks' own smallest cubes: the rules' alone)
@@ -1692,12 +1792,23 @@ def settle_cells(cells, old, change, gone=None, lay=None, far=None, paint=None, 
     if len(N8): N8 = N8[exists(N8)]
     # (a Safe Box with its height is filled with the set's floor cubes, spaced as the game's ground search needs: `_fill`. Only where a cell
     # is; none without the set's floor records)
-    fills = [g for g in safe or () if len(g) == 7]
-    F8, fill = np.zeros((0, 3), np.int64), {"filled": 0, "fill_over": [], "fill_none": bool(fills) and not md}
-    if fills and md:
+    fills = [g for g in (floor if floor is not None and not md else safe) or () if len(g) == 7]
+    F8, fill = np.zeros((0, 3), np.int64), {"filled": 0, "fill_over": [], "fill_none": False, "fill_kind": False}
+    fsrc = None      # (no `made`: the game's own floor cubes of these cells the fill takes its records from, indices into L; `_floor_src`)
+    if fills and not md and floor is not None:
+        R6_, C6_ = (np.concatenate(R[6]), np.concatenate(C[6])) if R[6] else (np.zeros((0, cells[0].bits[6]), np.uint8), np.zeros((0, 3), np.int64))
+        o6_ = np.argsort(_key(C6_))
+        at_ = o6_[np.minimum(np.searchsorted(_key(C6_)[o6_], _key(L >> 2)), max(len(o6_) - 1, 0))] if len(o6_) else np.zeros(0, np.int64)
+        fm = _floor_src(np.concatenate(R[DEPTH])[own8] if R[DEPTH] else np.zeros((0, cells[0].bits[DEPTH]), np.uint8), R6_[at_], cells[0].bits)
+        fsrc = None if fm is None else np.nonzero(fm)[0]
+    if fills and (md or (fsrc is not None and len(fsrc))):
         F8 = _fill(origin, fills, fill["fill_over"], liquid)
-        if len(F8): F8 = F8[exists(F8)]
+        if len(F8): F8 = F8[exists(F8)]      # (only where a cell is: the set's grid is not grown, `fill_past`)
         if len(F8) and len(N8): F8 = F8[~np.isin(_key(F8), _key(N8))]
+    elif fills:
+        fill["fill_none"] = True
+        fill["fill_kind"] = not md and floor is not None and fsrc is None
+        if fsrc is not None and far is not None: far.append(2)      # (none in the blocks taken apart: the build reads the whole cells)
     n = len(big)
     if len(src) == n and not how.any() and not len(N8) and not len(F8) and not (area is not None and area.flips().any()):
         if not (fill["fill_over"] or fill["fill_none"]): return none
@@ -1733,12 +1844,18 @@ def settle_cells(cells, old, change, gone=None, lay=None, far=None, paint=None, 
     if len(F8):      # (a filled Safe Box's floor cubes, where none is (a cube of the game's, moved, laid or made stays))
         F8 = F8[~np.isin(_key(F8), _key(c8))]
         nF = len(F8)
-        r8 = np.repeat(md["leaf"][None], nF, 0)
-        if md["room"] is not None: _rooms(r8, md["room"], F8, c8, rec8)
+        if md:
+            r8, p6 = np.repeat(md["leaf"][None], nF, 0), np.full(nF, len(R[6]))
+            if md["room"] is not None: _rooms(r8, md["room"], F8, c8, rec8)
+        else:      # (each 4 m cube's: the records of the nearest of the game's own floor cubes, whole, `_floor_src`)
+            at, reach = _nearest_floor(L[fsrc], F8) if nF else (np.zeros(0, np.int64), 0.0)
+            r8, p6 = RL[fsrc][at], up(6, L[fsrc])[at]
+            T7 = np.concatenate([R[7], _MID[None]])
+            if far is not None and reach > NEAR: far.append(1 if reach <= REACH else 2)      # (a nearer one may lie in blocks not taken apart)
         c8, rec8 = np.concatenate([c8, F8]), np.concatenate([rec8, r8])
-        P6, P7 = np.r_[P6, np.full(nF, len(R[6]))], np.r_[P7, np.full(nF, len(R[7]))]
+        P6, P7 = np.r_[P6, p6], np.r_[P7, np.full(nF, len(R[7]))]
         cp8, ch8 = np.r_[cp8, np.zeros(nF, bool)], np.r_[ch8, np.ones(nF, bool)]      # (not copies: no ground's material to take)
-        if m0 is not None: m0 = np.r_[m0, np.full(nF, md["mark"], np.uint8)]
+        if m0 is not None: m0 = np.r_[m0, np.full(nF, md["mark"], np.uint8) if md else rec_marks(r8).astype(np.uint8)]
         fill["filled"] = int(nF)
     extra, marks = np.zeros((0, 3), np.int64), {"marked": 0, "outside": 0, "outside_at": None, "kinds": 0}
     kk = ks = bc = None
@@ -2136,8 +2253,8 @@ def moved(game, area, set_, scene, stamps, gone=(), paint=None, painted=None, ma
                                          lambda x, z: np.isin(((x >> 6) << 32) | (z >> 6), have), paint, pa, safe, md)
         N8 = _made_leaves(origin, md.get("cols"), old, change, md["seat"]) if md else np.zeros((0, 3), np.int64)
         if len(N8): N8 = N8[where(N8)]      # (made on new ground: as the build, `settle_cells`)
-        F8 = np.zeros((0, 3), np.int64)      # (a filled Safe Box's floor cubes: as the build, `settle_cells`)
-        if md and any(len(g_) == 7 for g_ in safe):
+        F8 = np.zeros((0, 3), np.int64)      # (a filled Safe Box's floor cubes: as the build, `settle_cells`; with no `made`, from the game's own floor cubes)
+        if any(len(g_) == 7 for g_ in safe) and (md or floor_any(game, area, set_, bits)):
             if liquid is None: liquid = game_liquids(game, area, set_, gone)
             F8 = _fill(origin, [g_ for g_ in safe if len(g_) == 7], None, liquid)
             if len(F8): F8 = F8[where(F8)]

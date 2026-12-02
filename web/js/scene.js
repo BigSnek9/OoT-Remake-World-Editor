@@ -84,7 +84,9 @@ export function volumeShape(a) {
 }
 // THE TYPE AN OBJECT IS DRAWN AS: its own, or the actor its option answers lead to (`look`, set by the editing layer: the Torch's Model list picks another
 // actor, and the editor shows that model too: a design decision, 2026-11-15). Its shape and its size follow this; what it IS stays `type`.
-export const shapeType = (a) => a.look || a.type;
+// A PIECE A CUT REACHES (the Wall Eraser, edit/eraser.js; oot/cut.py view_names) is drawn as its cut copy's model, as the build makes it: S.cutLook,
+// the shown map's {scene hash: copy name}, set only once that model is loaded.
+export const shapeType = (a) => (S.cutLook && S.cutLook.get(a.hash)) || a.look || a.type;
 // what an object's outline is drawn with, in its outline space
 const outlinePts = (a) => isLookZone(a) ? (kindOf(a) === "vol" ? ballPts : spherePts) : kindOf(a) === "vol" ? volumeShape(a).pts : undecoded(a) ? cornerPts : edgePts;
 // the solid an outline's points are the edges of (an outline entry's `pts`, in its `fn` space), or null: the unit box, the sphere of radius 0.5, the ball
@@ -841,6 +843,25 @@ export function groundBelow(p, ignore = []) {
   ray.far = Infinity;
   if (!best) return null;
   return { point: [best.point.x, best.point.y, best.point.z], normal: [best.normal.x, best.normal.y, best.normal.z], hash: best.hash };
+}
+// EVERY SURFACE ALONG A LINE (the Wall Eraser: how thick a wall is where it is clicked): from a world point along a direction, up to `far` metres, every
+// face of a real shape (and the terrain's first) it passes: [{d, hash, normal: [x,y,z] (the face's own, not turned), back: seen from behind}], nearest first
+export function hitsAlong(p, dir, far = 12) {
+  const d = new THREE.Vector3(dir[0], dir[1], dir[2]).normalize();
+  ray.set(new THREE.Vector3(p[0], p[1], p[2]), d);
+  ray.far = far;
+  const out = [];
+  if (S.terrain && S.terrain.visible) { const t = terrainHit(ray.ray); if (t && t.d <= far) out.push({ d: t.d, hash: null, normal: [t.normal.x, t.normal.y, t.normal.z], back: t.normal.dot(d) > 0 }); }
+  for (const mesh of shapedMeshes) {
+    if (!mesh.visible) continue;
+    for (const h of ray.intersectObject(mesh, false)) {
+      if (seeThrough(h)) continue;      // (grass cards, hanging roots: not the wall)
+      const n = faceNormal(h);
+      out.push({ d: h.distance, hash: mesh.userData.ids[h.instanceId], normal: [n.x, n.y, n.z], back: n.dot(d) > 0 });
+    }
+  }
+  ray.far = Infinity;
+  return out.sort((a, b) => a.d - b.d);
 }
 // the world point under the mouse on terrain or a real shape (locked or not): {point: [x,y,z], normal: [x,y,z], hash}
 // (hash: the object hit, null for terrain), or null. ignore: hashes to see through (what is being dragged).

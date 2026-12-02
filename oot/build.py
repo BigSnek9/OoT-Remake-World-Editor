@@ -393,6 +393,7 @@ class Builder:
         self.cut_boxes, kept_changes = {}, []      # set id -> [(centre, half sizes, axes)]: the Cut Boxes, never placed (oot/cut.py)
         self.room_changes = []      # the Room Change boxes (add changes), never placed: oot/roomdoors.py
         idle_ = 0      # (Cut Boxes of the level while the cut is put away, oot/cut.py ON: never placed, cutting nothing)
+        erases_ = []      # (the Cut Boxes read: (set id, change))
         for c in changes:
             if c.get("op") == "add" and c.get(_cut.MARK) is True:
                 if not _cut.ON:
@@ -400,7 +401,8 @@ class Builder:
                     continue
                 try:
                     area_, name_ = self.set_id(c.get("set"))
-                    self.cut_boxes.setdefault(f"{area_}/{name_}", []).append(_cut.world_box(c))
+                    self.cut_boxes.setdefault(f"{area_}/{name_}", []).extend(_cut.world_boxes(c))      # (a Wall Eraser brush stroke is many round cuts)
+                    erases_.append((f"{area_}/{name_}", c))
                     if f"{area_}/{name_}" not in layouts: layouts[f"{area_}/{name_}"] = Layout(self.game, area_, name_)      # (a box alone still cuts the game's own scenery)
                 except (ChangeError, TypeError, ValueError) as e: warn.append(W("warning", "cut-box", f"A Cut Box could not be read ({e}): it cuts nothing.", change=str(c.get("id"))))
             elif _bounds.kind(c) == _bounds.SAFE:      # (a Safe Box: never placed; its outline goes into the play area, the cube step below)
@@ -428,6 +430,9 @@ class Builder:
                 except (ChangeError, TypeError, ValueError) as e: warn.append(W("warning", "enemy-floor", f"An Enemy Floor could not be read ({e}): it adds nothing.", change=str(c.get("id"))))
             else: kept_changes.append(c)
         changes = kept_changes
+        if erases_: warn.extend(_cut.opening_hints(self, erases_, list(changes) + list(self.room_changes), layouts))      # (the Room Change boxes are set aside above)
+        for sid_ in list(self.cut_boxes):      # (a door's Cut Box grows through every layer of the wall it is on: oot/cut.py through)
+            self.cut_boxes[sid_] = _cut.through(self.game, layouts[sid_], self.cut_boxes[sid_])      # (an opening in a map with rooms and nothing there to change Link's room)
         if idle_: warn.append(W("info", "cut-off", "The Cut Box is put away for now: the %d Cut Box%s in this level cut%s nothing." % (idle_, "" if idle_ == 1 else "es", "s" if idle_ == 1 else "")))
         # (the space inside the level's tunnel pieces: boxes of their own, which cut the game's scenery, ground, plants and unseen walls and never
         # a piece the level placed. oot/hollow.py; a design decision, 2026-11-16: fitted inside the game's tunnels, never cutting a tunnel the level placed)
@@ -1072,12 +1077,15 @@ class Builder:
                 if self.cut_boxes.get(lay.id):      # (a Cut Box reaches into it: its own cut copy in place of the solid copy, oot/cut.py)
                     from . import cut as _cut
                     size = _cut._vec(new.get("Scale"), [1, 1, 1])
-                    boxes = _cut.touching(self.game, t, _cut.local_boxes(self.cut_boxes[lay.id], new.get("Translate"), new.get("Rotate"), size), size)
+                    boxes = _cut.touching(self.game, t, _cut.local_boxes(_cut.for_piece(self.cut_boxes[lay.id], t, added=True), new.get("Translate"), new.get("Rotate"), size), size)      # (a door's Cut Box cuts the game's walls only: never what the level placed)
+                    if boxes:      # (its Cutting list in the editor, by the add's own name; unticked there, it stays whole)
+                        _cut.note_reach(self, lay.id, "@" + str(cid), t, boxes, True)
+                        boxes = _cut.for_ref(boxes, "@" + str(cid))
                     if boxes:
                         why_not = _cut.solid_of(self.game, t)[1]
                         if not why_not:
                             try:
-                                if not _cut.changed(_cut.build(self.game, t, boxes, tuple(float(x) for x in size))["report"]): boxes = []      # (made here, kept for the files; a box that only grazes it changes nothing: the plain solid copy)
+                                if not _cut.changed(_cut.report(self.game, t, boxes, tuple(float(x) for x in size))): boxes = []      # (made here, kept for the files; a box that only grazes it changes nothing: the plain solid copy)
                             except _cut.CutError as e: why_not = str(e)
                         if not boxes: pass
                         elif why_not: warn.append(W("warning", "cut-not-possible", f"{t} is crossed by a Cut Box but can't be cut: {why_not}. It is placed whole.", change=cid, set=lay.id))
@@ -1359,7 +1367,7 @@ class Builder:
                 from . import cut as _cut
                 base, boxes_, size_ = self.cuts[(lay.id, h)]
                 try:
-                    rc = _cut.build(self.game, base, boxes_, size_)["report"]
+                    rc = _cut.report(self.game, base, boxes_, size_)
                     m_, c_ = rc["model"], rc["collision"]
                     if m_["removed"] or m_["left"] > 0.05:      # (a model the true cut can't write: whole triangles taken away)
                         out.append(W("warning", "cut-rough", f"{base} is cut by a Cut Box, but its shape is too coarse there: {m_['removed']} triangle(s) taken away (a hole), "
@@ -1666,6 +1674,10 @@ class Builder:
                     if c_[10] == "none":
                         warn.append(W("warning", "safe-box-no-fill", "%s: the game's files there have no floor cubes to copy, so your Safe Boxes there are "
                                       "safe only on the ground in them." % s_, set=s_))
+                    for b_ in (c_[11] if len(c_) > 11 else []):      # (past the map's cube grid, which the build does not grow: oot/voxels.py _floor_src)
+                        warn.append(W("warning", "safe-box-past-cubes", "%s: part of the Safe Box at x %.0f, y %.0f, z %.0f lies past the map's grid of safe "
+                                      "cubes, so that part gets none and Link can void out there. Keep the box inside the map's grid." % (
+                                          s_, b_[0], b_[5], b_[1]), set=s_, at=[b_[0], b_[5], b_[1]]))
                 for s_, c_ in sorted(v_counts.items()):
                     if not c_[7]: continue
                     at_ = c_[8] or [0, 0, 0]

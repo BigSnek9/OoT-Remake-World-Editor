@@ -21,6 +21,8 @@ MAGNETS = ("base", "top", "face", "socket", "plug")
 SPECIAL = ("base", "socket", "plug")   # (what a piece's own magnets may be: the box says faces and tops)
 OFFERS = ("text", "contents", "lock")   # (what a piece's right-click menu offers beyond rotate, duplicate, delete)
 DROP_KEYS = ("Drop__DropActor", "Drop__DropTable")   # (what a chest or a drop holds: an actor, or a drop table)
+WARP_SIDES = ("corridor", "door")      # (`warp` on a piece: the Warp Corridor and the Warp Door, web/js/edit/warp.js, oot/warp.py)
+WARP_PARTS = ("box", "spot", "safe", "wall", "look")      # (what a warp piece's part is: an end's box or spot, its Safe Box, its walls and dressing, its look)
 SUBPART = re.compile(r"Hinge|ChainLock|Lock_|_Lock|Frame|Joint|Parts|Fragment|AirWall|Airwall|_Airwall")
 
 
@@ -95,6 +97,7 @@ def problems(kit, types=None):
         out += [f"{pid}: {x}" for x in magnet_problems(p)]
         out += [f"{pid}: {x}" for x in offer_problems(p)]
         out += [f"{pid}: {x}" for x in parts_problems(p, types)]
+        if p.get("warp") is not None and p.get("warp") not in WARP_SIDES: out.append(f"{pid}: warp must be one of {', '.join(WARP_SIDES)}")
         large = p.get("large")
         if large is not None and (not isinstance(large, str) or not large.strip()):
             out.append(f"{pid}: large must say why")
@@ -198,6 +201,20 @@ def parts_problems(p, types=None):
         if sc is not None and not (isinstance(sc, list) and len(sc) == 3 and all(isinstance(v, (int, float)) and 0 < v <= 100 for v in sc)):
             out.append(f"part {i}: scale must be three numbers over 0")
         if "dynamic" in q and not isinstance(q["dynamic"], dict): out.append(f"part {i}: dynamic must be an object")
+        # (a part that is one of the Logic Boxes, marked as the editor places that tile: a Trigger Box (floorBox), a Teleport Spot (spot), a Safe Box (oob),
+        # a Light Zone (lightZone, its look); and a warp member's own mark, web/js/edit/warp.js)
+        if "floorBox" in q and q["floorBox"] is not True: out.append(f"part {i}: floorBox must be true")
+        if "spot" in q and not (isinstance(q["spot"], str) and q["spot"]): out.append(f"part {i}: spot must be a name (\"link\": a Teleport Spot)")      # (the Time Block pair names its spots "a", "b", "scene")
+        if "oob" in q and q["oob"] not in ("safe", "kill"): out.append(f"part {i}: oob must be \"safe\" or \"kill\"")
+        if "lightZone" in q and not (isinstance(q["lightZone"], dict) and isinstance(q["lightZone"].get("look"), str) and "/" in q["lightZone"]["look"]):
+            out.append(f"part {i}: lightZone must be {{\"look\": \"kind/name\"}}")
+        if "warp" in q:
+            w = q["warp"]
+            if p.get("warp") not in WARP_SIDES: out.append(f"part {i}: a warp mark only on a part of a warp piece")
+            elif not (isinstance(w, dict) and w.get("part") in WARP_PARTS and w.get("end", 1) in (1, 2) and set(w) <= {"part", "end"}):
+                out.append(f"part {i}: warp must be {{\"part\": {' | '.join(WARP_PARTS)}, \"end\"?: 1 | 2}}")
+            elif w["part"] == "box" and not (q["type"] == "Area" and q.get("floorBox") is True): out.append(f"part {i}: a warp box is a Trigger Box (an Area with floorBox)")
+            elif w["part"] == "spot" and not (q["type"] == "DestinationAnchor" and q.get("spot") == "link"): out.append(f"part {i}: a warp spot is a Teleport Spot (spot \"link\")")
     return out
 
 

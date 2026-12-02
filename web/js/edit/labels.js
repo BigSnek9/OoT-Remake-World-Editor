@@ -1,4 +1,4 @@
-import { logicBoxOf } from "../logicbox.js";
+import { logicBoxOf, warpNameOf } from "../logicbox.js";
 // Plain names for the editing tools' panels: an object's label from its *current* state (oot/level.py label(), ported, so an
 // edited chest is titled by what it gives now), and item names from the server's GET /api/items ("TBox_Rupee_Red" ->
 // "Red Rupee"). Real IDs stay available to callers for hover titles.
@@ -95,6 +95,8 @@ export function pieceName(editor, changes, a, { own: mine = true } = {}) {
   const own = mine && changes && changes.labelOf && a.hash ? changes.labelOf(a.hash) : null;
   if (own) return own;
   if (a.camera) return "Camera";   // (a Camera piece: never the Link Spot tile's name, which shares its type)
+  const warp = warpNameOf(a);   // (a Warp Corridor's ends and spots, a Warp Door and its spot: edit/warp.js)
+  if (warp) return warp;
   const box = a.spot || a.cutBox || a.walkBox || a.loadZone || a.oob || a.lightZone || a.roomChange ? logicBoxOf(a) : null;   // (a Logic Box told by its mark: its own tile's name, not the Trigger Box's)
   if (box) return box.name;
   // (one of the game's own spots: its name by its own Name, oot/ties.py, "Exit walk-out spot"; never the Link Spot tile's, which shares its type)

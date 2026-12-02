@@ -1,7 +1,7 @@
 r"""THE TRUE CUT'S GEOMETRY: one triangle with a Cut Box taken out of it, as new triangles (a design decision, 2026-11-16:
 a cut that adds new corners and faces so the edge is clean on the game's 3 to 5 m cliff facets).
 
-`clip(tri, box)`: the part of a triangle OUTSIDE the box, as triangles whose corners are weights of the triangle's own three corners (so every
+`clip(tri, box)`: the part of a triangle OUTSIDE the box (or any convex cut shape: oot/cut.py Prism, its own faces in place of the box's six), as triangles whose corners are weights of the triangle's own three corners (so every
 attribute of a new corner, its place, its picture coordinate, its normal, is the same weighted sum). Returns None when the box does not reach into
 the triangle (it stays as it is), [] when the triangle lies wholly inside (it goes), else the list of weight triples, (k, 3, 3).
 
@@ -26,8 +26,30 @@ def _area(poly):
     return 0.5 * float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
 
 
-def _inside_box(loc, h, tol):
+def _inside_box(loc, h, tol, box=None):
+    if getattr(box, "poly", None) is not None: return bool((box.N @ loc - box.D <= tol).all())      # (a shape of other faces: oot/cut.py Prism)
     return bool((np.abs(loc) <= h + tol).all())
+
+
+def _faces(box):
+    """the shape's faces as (normal, offset) in its own frame, a point on its side of a face when normal . point <= offset: a box's six in the order the
+    rule has always taken them (each axis, its low face first), a Prism's own (oot/cut.py)"""
+    if getattr(box, "poly", None) is not None: return list(zip(box.N, box.D))
+    return [(a, s) for a in range(3) for s in (-1.0, 1.0)]
+
+
+def _side(box, face, q):
+    """how far q lies on the shape's side of the face (m; < 0: beyond it)"""
+    n, d = face
+    if isinstance(n, int): return box.h[n] - d * q[n]      # (a box's face (axis, side): the very sum it has always been)
+    return d - float(n @ q)
+
+
+def _beyond(box, loc0):
+    """are the three corners all beyond one face (the shape does not reach the triangle)"""
+    if getattr(box, "poly", None) is not None: return bool(((loc0 @ box.N.T) >= box.D - 1e-9).all(0).any())
+    h = box.h
+    return bool(((loc0 >= h - 1e-9).all(0) | (loc0 <= -h + 1e-9).all(0)).any())
 
 
 def _ears(poly):
@@ -68,20 +90,20 @@ def reach(tri, box):
     lies. Exact, where four sample points of a big facet can all miss a small box."""
     tri = np.asarray(tri, dtype=np.float64)
     loc0, h = box.local(tri), box.h
-    if ((loc0 >= h - 1e-9).all(0) | (loc0 <= -h + 1e-9).all(0)).any(): return 0.0
+    if _beyond(box, loc0): return 0.0
     poly = [loc0[0], loc0[1], loc0[2]]
-    for a in range(3):
-        for s in (-1.0, 1.0):
-            if not poly: return 0.0
-            d = [h[a] - s * q[a] for q in poly]
-            new = []
-            for i in range(len(poly)):
-                q0, q1, d0, d1 = poly[i], poly[(i + 1) % len(poly)], d[i], d[(i + 1) % len(poly)]
-                if d0 >= -1e-12: new.append(q0)
-                if (d0 > 1e-12 and d1 < -1e-12) or (d0 < -1e-12 and d1 > 1e-12): new.append(q0 + (q1 - q0) * (d0 / (d0 - d1)))
-            poly = new
+    for face in _faces(box):
+        if not poly: return 0.0
+        d = [_side(box, face, q) for q in poly]
+        new = []
+        for i in range(len(poly)):
+            q0, q1, d0, d1 = poly[i], poly[(i + 1) % len(poly)], d[i], d[(i + 1) % len(poly)]
+            if d0 >= -1e-12: new.append(q0)
+            if (d0 > 1e-12 and d1 < -1e-12) or (d0 < -1e-12 and d1 > 1e-12): new.append(q0 + (q1 - q0) * (d0 / (d0 - d1)))
+        poly = new
     if len(poly) < 3: return 0.0
     mid = np.mean(poly, axis=0)
+    if getattr(box, "poly", None) is not None: return max(0.0, float((box.D - box.N @ mid).min()))
     return max(0.0, float((h - np.abs(mid)).min()))
 
 
@@ -90,23 +112,22 @@ def clip(tri, box):
     tri = np.asarray(tri, dtype=np.float64)
     loc0 = box.local(tri)                                # (3, 3): the corners in the box's own frame
     h = box.h
-    if ((loc0 >= h - 1e-9).all(0) | (loc0 <= -h + 1e-9).all(0)).any(): return None      # (wholly beyond one face)
+    if _beyond(box, loc0): return None      # (wholly beyond one face)
     W = [np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0])]
     loc = lambda w: w @ loc0
-    # 1. P: the triangle clipped by the six faces (weights kept)
+    # 1. P: the triangle clipped by the shape's faces (a box's six) (weights kept)
     poly = list(W)
-    for a in range(3):
-        for s in (-1.0, 1.0):
-            if not poly: break
-            d = [h[a] - s * loc(w)[a] for w in poly]      # (>= 0: on the box's side of this face)
-            new = []
-            for i in range(len(poly)):
-                w0, w1, d0, d1 = poly[i], poly[(i + 1) % len(poly)], d[i], d[(i + 1) % len(poly)]
-                if d0 >= -1e-12: new.append(w0)
-                if (d0 > 1e-12 and d1 < -1e-12) or (d0 < -1e-12 and d1 > 1e-12):
-                    t = d0 / (d0 - d1)
-                    new.append(w0 + (w1 - w0) * t)
-            poly = new
+    for face in _faces(box):
+        if not poly: break
+        d = [_side(box, face, loc(w)) for w in poly]      # (>= 0: on the shape's side of this face)
+        new = []
+        for i in range(len(poly)):
+            w0, w1, d0, d1 = poly[i], poly[(i + 1) % len(poly)], d[i], d[(i + 1) % len(poly)]
+            if d0 >= -1e-12: new.append(w0)
+            if (d0 > 1e-12 and d1 < -1e-12) or (d0 < -1e-12 and d1 > 1e-12):
+                t = d0 / (d0 - d1)
+                new.append(w0 + (w1 - w0) * t)
+        poly = new
     P = []
     for w in poly:      # (doubled points off)
         w = np.where(np.abs(w) < ON, 0.0, w)
@@ -180,5 +201,5 @@ def clip(tri, box):
     total = sum(_area([xy(a), xy(b), xy(c)]) for a, b, c in out)
     if abs(total - (0.5 - aP)) > 1e-6: WHY.append("area"); return None
     for a, b, c in out:      # (and no piece's middle inside the box)
-        if _inside_box(loc((a + b + c) / 3), h, -1e-6): WHY.append("inside"); return None
+        if _inside_box(loc((a + b + c) / 3), h, -1e-6, box): WHY.append("inside"); return None
     return np.array(out, dtype=np.float64).reshape(-1, 3, 3)

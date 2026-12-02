@@ -21,6 +21,7 @@ import * as keymap from "../keymap.js";
 import { installGlow } from "./glow.js";
 import { lookOf, specOf } from "./enemycard.js";
 import { placeFor, focusChanges, forward } from "./camerapiece.js";
+import { warpNameOf, warpMarkOf } from "../logicbox.js";
 
 const LAST_MOD = "oot-editor:lastMod";
 const AUTOSAVE = "oot-editor:autosave";   // "1": autosave on in this browser
@@ -160,6 +161,8 @@ export function install(editor, opts = {}) {
     if (o.loadZone && o.type === "Area") out.label = out.name = "Load Zone";   // (a Load Zone, oot/loadzone.py: not "Area")
     if (o.lightZone) out.label = out.name = "Light Zone";   // (a Light Zone, oot/lightzone.py: not the game's actor name)
     if (o.spot === "link") out.label = out.name = "Teleport Spot";   // (a Link Spot, changes.js SPOT: where Teleport Link puts Link)   // (name: the tip under the mouse, as a person's; not "Event anchor")   // (a Camera piece, camerapiece.js: what it films)
+    const wn = warpNameOf(o);
+    if (wn) out.label = out.name = wn;   // (a Warp Corridor and its ends, a Warp Door and its spot: edit/warp.js)
     // (the model its answers lead to, when that is another actor: the Torch's Model, an enemy's kind. enemycard.js lookOf; drawn by scene.js shapeType)
     try { const lk = typeof changes !== "undefined" && changes ? lookOf(editor, changes, out) : null; if (lk) out.look = lk; else delete out.look; } catch (e) { delete out.look; }
     return out;
@@ -184,7 +187,7 @@ export function install(editor, opts = {}) {
 
   // ---- the scene follows the store -----------------------------------------------------------------------------
   let touched = new Set();   // scene hashes this module changed in the loaded set
-  const sig = (o) => o ? JSON.stringify([o.type, o.file, o.p, o.r, o.s, o.hasScale, o.raw, o.links, o.cond, o.look || null, o.loadZone || null, o.lightZone || null, o.solid === undefined ? null : o.solid, o.roomNo || null]) : "";      // (roomNo: your room, drawn dimmed when not the active one: scene.js roomDim)      // (solid: the Load meter counts a Solid piece by it)      // (loadZone: where a Load Zone leads, shown on its menu)
+  const sig = (o) => o ? JSON.stringify([o.type, o.file, o.p, o.r, o.s, o.hasScale, o.raw, o.links, o.cond, o.look || null, o.loadZone || null, o.lightZone || null, o.solid === undefined ? null : o.solid, o.roomNo || null, o.warp || null]) : "";      // (roomNo: your room, drawn dimmed when not the active one: scene.js roomDim)      // (solid: the Load meter counts a Solid piece by it)      // (loadZone: where a Load Zone leads, shown on its menu)
   function sync({ full = false } = {}) {
     const set = setKey();
     if (!set || !editor.scene) return;
@@ -498,6 +501,12 @@ export function install(editor, opts = {}) {
         dynamic: clone(q.dynamic || {}), replace_dynamic: true };
       if (q.solid === true) spec.solid = true;
       if (q.scale) spec.s = q.scale.slice();
+      // (a part that is one of the Logic Boxes, as the placer writes that tile: a Trigger Box, a Teleport Spot, a Safe Box, a Light Zone; and a warp member's mark, edit/warp.js)
+      if (q.floorBox === true) spec.floorBox = true;
+      if (q.spot === "link") spec.spot = "link";
+      if (q.oob === "safe" || q.oob === "kill") spec.oob = q.oob;
+      if (q.lightZone && typeof q.lightZone === "object") spec.lightZone = clone(q.lightZone);
+      if (q.warp && typeof q.warp === "object" && piece && (piece.warp === "corridor" || piece.warp === "door")) spec.warp = { side: piece.warp, ...clone(q.warp) };
       if (cap && q.file) spec.file = q.file;
       if (cap && q.hash) spec._hash = String(q.hash).toLowerCase();   // (addParts: links between the parts, by the game's hash)
       if (cap && Array.isArray(q.links) && q.links.length) spec._links = q.links;
@@ -560,6 +569,8 @@ export function install(editor, opts = {}) {
     return out;
   }
   const partAdds = (add) => (add ? store.partsOf(add) : []);
+  // the add of a Warp Corridor's or a Warp Door's anchor (edit/warp.js), or null
+  const warpAnchor = (hash) => { const a = addOf(storeOf(hash)); return a && a.editor && a.editor.group === "@" + a.id && warpMarkOf({ warp: a.editor.warp }) ? a : null; };
   const isMerged = (p) => !!(p && Array.isArray(p.parts) && p.parts.length);
   function mergedPieceFor(type, id) {
     // (a Full Room by its id: the copy with its parts (fullrooms.js; the kit's own piece is frozen without them); not asked for yet: the anchor alone)
@@ -831,9 +842,14 @@ export function install(editor, opts = {}) {
       return out;
     },
     add(spec, o = {}) {
+      // (a copy of a Warp Corridor or a Warp Door (Duplicate, Paste): made fresh, its own number and leading nowhere, by edit/warp.js; a part alone is a plain copy)
+      if (!o.alone && changes.warps && (spec.warpPiece || (spec.from && warpAnchor(spec.from)))) return changes.warps.copy(spec, o);
+      if (spec.warpPiece) { spec = { ...spec }; delete spec.warpPiece; }
       // (a copy of a Trigger Box is one too: it keeps the build's floorBox marker)
       if (spec.from && spec.floorBox === undefined) { const sa = addOf(storeOf(spec.from)); if (sa && sa.floorBox === true) spec = { ...spec, floorBox: true }; }
       if (spec.from && spec.cutBox === undefined) { const sa = addOf(storeOf(spec.from)); if (sa && sa.cutBox === true) spec = { ...spec, cutBox: true }; }      // (a copy of a Cut Box is one too)
+      if (spec.from && spec.cutShape === undefined) { const sa = addOf(storeOf(spec.from)); if (sa && sa.cutBox === true && sa.cutShape) spec = { ...spec, cutShape: JSON.parse(JSON.stringify(sa.cutShape)) }; }      // (and of a Wall Eraser cut: the same shape)
+      if (spec.from && spec.cutGround === undefined) { const sa = addOf(storeOf(spec.from)); if (sa && sa.cutBox === true && sa.cutGround === false) spec = { ...spec, cutGround: false }; }      // (a copy keeps the ground too; its own Cutting list starts full: it stands elsewhere)
       if (spec.from && spec.walkBox === undefined) { const sa = addOf(storeOf(spec.from)); if (sa && sa.walkBox === true) spec = { ...spec, walkBox: true }; }      // (and of a Walk Map Box)
       if (spec.from && spec.oob === undefined) { const sa = addOf(storeOf(spec.from)); if (sa && sa.oob) spec = { ...spec, oob: sa.oob }; }      // (a copy of a Safe Box or a Kill Box is one too)
       if (spec.from && spec.loadZone === undefined) { const sa = addOf(storeOf(spec.from)); if (sa && sa.loadZone) spec = { ...spec, loadZone: { ...sa.loadZone } }; }      // (a copy of a Load Zone leads to the same place)
@@ -1092,8 +1108,14 @@ export function install(editor, opts = {}) {
     // undo step; the scene hashes set free, or null when it is not one piece of several
     // a placed Trigger Box (its add carries the server's floorBox marker)
     floorBoxOf(hash) { const a = addOf(storeOf(hash)); return !!(a && a.floorBox === true); },
-    groupOf(hash) { const sh = storeOf(hash), me = addOf(sh); if (!me || !me.editor || !me.editor.group) return null; const a = addOf(me.editor.group); return a && partAdds(a).length ? sceneOf("@" + a.id) : null; },
+    // a warp member's mark (edit/warp.js; changes.js warpOf): setWarp(hash, mark | null), one undo step; warpOf(hash) → the mark or null
+    setWarp: (hash, mark, o = {}) => edit(() => store.setWarp(storeOf(hash), mark, o)),
+    warpOf: (hash) => store.warpOfAdd(storeOf(hash)),
+    // (a Warp Corridor or a Warp Door is none to break apart: it stays whole, edit/warp.js)
+    groupOf(hash) { const sh = storeOf(hash), me = addOf(sh); if (!me || !me.editor || !me.editor.group) return null; const a = addOf(me.editor.group); return a && partAdds(a).length && !warpAnchor("@" + a.id) ? sceneOf("@" + a.id) : null; },
     breakApart(hash) {
+      const sh = storeOf(hash), me = addOf(sh), anchor = me && me.editor && me.editor.group ? warpAnchor(me.editor.group) : null;
+      if (anchor) { toast(`A ${warpNameOf({ warp: anchor.editor.warp }) || "Warp Corridor"} stays whole: its ends find each other through it.`, "warn", { ms: 4500 }); return null; }
       const g = changes.groupOf(hash);
       if (!g) return null;
       const a = addOf(storeOf(g)), all = [a, ...partAdds(a)].map((x) => sceneOf("@" + x.id));

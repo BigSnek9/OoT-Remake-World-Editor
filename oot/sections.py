@@ -17,7 +17,7 @@ ROOM_IDS = {"door_forest", "door_fire", "door_shop", "step_block", "column"}
 ROOM_PREFIX = ("dr_", "sh_", "st_", "room_")
 PUZZLE_IDS = {"push_block", "sign", "guidepost", "lift", "dais", "torch", "torch_timed", "torch_wall", "floor_switch", "hookshot_target",
               "hookshot_post", "heart", "fairy", "seal_bars", "seal_bars_wide", "seal_bars_fence", "seal_bars_jabu", "seal_bars_wall", "link_spot",
-              "hit_box", "song_spot", "light_zone", "lift_fire_rise", "lift_spout_lava"}      # (the Hit Box and the Song Spot: invisible When boxes like the Teleport Spot; the Light Zone: a box like the Area boxes; the Fire Temple's two lifts, like `lift`)      # (link_spot: the Teleport Spot, where Teleport Link puts Link. seal_bars: the game's enemy counter, bars that wires bring up and take away, like a gate)
+              "hit_box", "song_spot", "light_zone", "lift_fire_rise", "lift_spout_lava", "warp_corridor", "warp_door"}      # (the Hit Box and the Song Spot: invisible When boxes like the Teleport Spot; the Light Zone: a box like the Area boxes; the Fire Temple's two lifts, like `lift`)      # (link_spot: the Teleport Spot, where Teleport Link puts Link. seal_bars: the game's enemy counter, bars that wires bring up and take away, like a gate)
 PUZZLE_PREFIX = ("chest_", "rupee_", "switch_", "gate_", "torch_", "key_", "block_")
 PUZZLE_PZ = ("switch", "movefloor", "elevatorlift", "extendingplatform")   # (pz_ ids: switches and moving platforms)
 

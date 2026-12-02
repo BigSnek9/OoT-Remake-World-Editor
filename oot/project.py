@@ -498,7 +498,7 @@ class Store:
         return out
 
     # ------------------------------------------------------------------------------------- validate and build
-    def problems(self, doc, mod_name=None, load=None):
+    def problems(self, doc, mod_name=None, load=None, cuts=None, reach=None):
         """every problem with the document, in the UI's three levels. `load`: a dict that gets {set id: {near, total, logic}} of every map the
         document changes, as built (the editor's Load meter, oot/actorcount.py)"""
         try:
@@ -522,6 +522,12 @@ class Store:
         out = [to_level(w) for w in warn] + self.base_problems(doc)
 
         ids = {k: int(v, 16) for k, v in made.items()}   # (the hashes the document's adds got, for "@id")
+        if cuts is not None and getattr(b, "cuts", None):      # (the pieces a cut reaches and their cut copies: the editor draws the hole, oot/cut.py view_names)
+            from . import cut as _cutv
+            cuts.update(_cutv.view_names(b, made))
+        if reach is not None and getattr(b, "cut_boxes", None):      # (each Cut Box's Cutting list: what it reaches, oot/cut.py reach)
+            from . import cut as _cutr
+            reach.update(_cutr.reach(b))
 
         def type_of(c):
             if c.get("op") == "add": return c.get("type")
@@ -553,7 +559,7 @@ class Store:
                         "text": "giving its own text to", "rail": "putting on a rail", "orbit": "setting circling", "lock": "locking", "trigger": "setting up a trigger for", "condition": ("starting" if "platform" in c else "opening" if "gate" in c else "making materialize" if c.get("style") == "materialize" or c.get("how") == "magic" else "making appear") + (f" (with {switch_of(c)})" if switch_of(c) else "")}.get(c.get("op"), c.get("op"))
                 out.append({"level": "untested", "code": "untested-in-game", "change": str(c.get("id")), "set": c.get("set"),
                             "message": f"{what} {t or 'this object'}: no change like this has been loaded by the game yet"})
-        for modname, fn in (("npc", "validate"), ("refs", "problems")):
+        for modname, fn in (("npc", "validate"), ("refs", "problems"), ("warp", "problems")):      # (warp: the Warp Corridors' checks, oot/warp.py)
             f = optional(modname, fn)
             if f is None: continue
             try:
@@ -591,6 +597,9 @@ class Store:
             if typ is None and chg and chg.get("op") == "add": typ = chg.get("type")
             if h is None and chg and chg.get("op") == "add" and str(chg.get("id")) in ids: h = ids[str(chg["id"])]
             if typ is None and h is None and not chg: return None
+            if chg and chg.get("op") == "add" and chg.get("cutBox") is True and typ == chg.get("type"):      # (a Cut Box: not "Trigger Box", the Area it is made as)
+                return {"name": "Cut Box", "type": typ, "hash": build.hexh(h) if h is not None else None,
+                        "change": str(chg.get("id"))}
             return {"name": piece_name(typ) if typ else friendly.OP_WORDS.get((chg or {}).get("op")), "type": typ, "hash": build.hexh(h) if h is not None else None,
                     "change": str(p["change"]) if p.get("change") not in (None, "") else None}
         except (build.ChangeError, TypeError, KeyError, ValueError, AttributeError):
@@ -1052,8 +1061,8 @@ def routes(ApiError, game_running, store=None):
     def validate(q, body):
         b = body_obj(body)
         name = b.get("name") or q.get("name")
-        load = {}      # (each changed map's full objects and logic groups as built: the editor's Load meter, oot/actorcount.py)
-        return 200, {"problems": store.problems(b.get("doc"), name if isinstance(name, str) else None, load), "load": load}
+        load, cuts, reach = {}, {}, {}      # (each changed map's full objects and logic groups as built: the editor's Load meter, oot/actorcount.py; the cut pieces, oot/cut.py view_names)
+        return 200, {"problems": store.problems(b.get("doc"), name if isinstance(name, str) else None, load, cuts, reach), "load": load, "cuts": cuts, "cutReach": reach}
 
     def build_post(q, body):
         if isinstance(body, dict) and "doc" in body: return 200, store.build_doc(body["doc"])

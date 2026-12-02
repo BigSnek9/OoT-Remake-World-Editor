@@ -43,7 +43,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from oot import bake, bfres, bntx, env, errlog, flight, level, markers, progress, terrain, variant  # noqa: E402
+from oot import bake, bfres, bntx, cut, env, errlog, flight, level, markers, progress, terrain, variant  # noqa: E402
 from oot.files import Game, zstd  # noqa: E402
 
 API_VERSION = 1
@@ -350,19 +350,22 @@ def mesh_keep(rel, shapes, subs):
         sys.stderr.write(f"model {rel} not kept: {type(e).__name__} {e}\n")
 
 
+CUT_REL, CUT_MODELS = "@cut/", {}      # (the cut copies' models the view asks for: the hole drawn where the build makes it, oot/cut.py view_names)
+
+
 def model_shapes(rel):
     """A model's shapes (most detailed level): (vertices, material, texture name, then as typed-array bytes: float32
     positions, int8 normals, float32 UVs, uint32 indices). Read once per run, and kept on disk between runs (mesh_keep)."""
     with lock:
         if rel in _meshes: return _meshes[rel]
-    kept = mesh_kept(rel)
+    kept = None if rel.startswith(CUT_REL) else mesh_kept(rel)      # (a cut copy's model: made by this run, never kept on disk)
     if kept is not None:
         STAND_INS.update(kept[1])
         with lock: _meshes[rel] = kept[0]
         return kept[0]
     shapes, modes_of, names_of, terras, missing, whole = [], [], [], [], [], False
     try:
-        for s in bfres.read(game.read(rel)[0]):
+        for s in bfres.read(CUT_MODELS[rel] if rel.startswith(CUT_REL) else game.read(rel)[0]):
             names_of.append(s["name"])
             terras.append((s.get("terra"), s.get("blend_c") or []))
             pos = array("f", [c for p in s["positions"] for c in p])
@@ -382,7 +385,7 @@ def model_shapes(rel):
         shapes, whole = None, True   # (a packed shape that failed to decode: the viewer draws its box and says why)
     except Exception as e:   # (a model this reader can't read: the viewer draws its box)
         sys.stderr.write(f"model {rel}: {type(e).__name__} {e}\n")
-    if whole: mesh_keep(rel, shapes, {n: STAND_INS[n] for n in missing if n in STAND_INS})   # (a model that failed is read again next run, and says so again)
+    if whole and not rel.startswith(CUT_REL): mesh_keep(rel, shapes, {n: STAND_INS[n] for n in missing if n in STAND_INS})   # (a model that failed is read again next run, and says so again)
     with lock:
         _meshes[rel] = shapes
     return shapes
@@ -439,17 +442,26 @@ def models(area, key, extra=()):
     cat = catalog()
     index, packed, chunks, size = {}, [], [], 0
     for t in sorted({a["type"] for a in data["actors"]} | set(extra)):
-        if t not in cat.model:
+        rel, base_t = cat.model.get(t), t
+        if rel is None and cut.base_of(t):      # (a cut copy this run made: its own model, the base's materials and looks)
+            got = cut.model_of(t)
+            if got is not None:
+                rel, base_t = CUT_REL + t, cut.base_of(t)
+                with lock:
+                    if len(CUT_MODELS) > 64:      # (the oldest go, with their decoded shapes)
+                        for k in list(CUT_MODELS)[:32]: CUT_MODELS.pop(k, None); _meshes.pop(k, None)
+                    CUT_MODELS[rel] = got[0]
+        if rel is None:
             lk = markers.look(game, t)      # (no model: a piece the game draws with its effect's mesh, a fairy note's marking. oot/markers.py LOOKS)
             if lk: size = effect_shape(t, lk, index, chunks, size)
             continue
-        entry, shapes = [], model_shapes(cat.model[t])
+        entry, shapes = [], model_shapes(rel)
         if shapes is None:
             packed.append(t)
             continue
-        lk = variant.look(game, t)      # (the kind's own look: a White Wolfos's pictures, a Bubble's colour. oot/variant.py)
-        ice = surface_tints_of(cat.model[t])      # (an ice material: the game's two ice colours over its grey picture. bfres.ICE_GRAPH)
-        mnames = material_names_of(cat.model[t]) if lk["tex"] or lk["tint"] or lk["eye"] or ice else []
+        lk = variant.look(game, base_t)      # (the kind's own look: a White Wolfos's pictures, a Bubble's colour. oot/variant.py)
+        ice = surface_tints_of(cat.model.get(base_t, rel))      # (an ice material: the game's two ice colours over its grey picture. bfres.ICE_GRAPH)
+        mnames = material_names_of(cat.model.get(base_t, rel)) if lk["tex"] or lk["tint"] or lk["eye"] or ice else []
         for nv, mat, tex, nmap, pos, nrm, uv, idx, bk in shapes:
             mn = mnames[mat] if isinstance(mat, int) and 0 <= mat < len(mnames) else ""
             if mn in lk["tex"] and tex and not tex.startswith("@"):

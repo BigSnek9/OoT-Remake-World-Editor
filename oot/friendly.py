@@ -154,6 +154,8 @@ GENTLE = {
     "cut-collision": "This object is cut cleanly at the Cut Box or tunnel. Link can walk through, but the gap he can pass is a little wider than the cut you see.",
     "cut-not-possible": "An object in a Cut Box or a tunnel can't be cut, so it stays whole.",
     "cut-box": "A Cut Box could not be read, so it cuts nothing.",
+    "cut-room": "An opening you cut leads out of its room, and nothing there tells the game Link changed rooms.",
+    "cut-airwall": "One of the game's invisible walls stands in an opening you cut, so Link can't walk through.",
     "cut-off": "Cut Boxes are switched off in this version of the editor, so the ones in this level cut nothing.",
     "cut-inside": "This tunnel object cuts the game's cliffs, ground and plants out of its own inside.",
     "cut-inside-none": "The editor found no inside in this object, so it cuts nothing.",
@@ -202,6 +204,7 @@ GENTLE = {
     "rooms-test": "This is a room test build. It is never a level to keep.",
     "safe-box": "A Safe Box could not be read, so it keeps nothing safe.",
     "safe-box-no-fill": "The game's files here have no floor to copy, so your Safe Boxes there stay as they are.",
+    "safe-box-past-cubes": "Part of a Safe Box reaches past the edge of this map's safe area, so Link can fall out there.",
     "safe-box-too-big": "This Safe Box is too big to fill with floor.",
     "scrub-wired": "This scrub is set off by a wire, so the editor runs it, not the game.",
     "solid-actor": "This object stays solid by a body of its own in the game, not baked into the ground like the game's scenery.",
@@ -218,6 +221,18 @@ GENTLE = {
     "song-spot": "This Song Spot can't listen for its song, so it was left out.",
     "enemies-untested": "This chest appears once every one of these enemies is defeated. That has not been tried in the game yet.",
     "song-spot-many": "This map has a lot of Song Spots. Each one is a live object, so too many can slow the game down.",
+    # (the Warp Corridor's checks, oot/warp.py: each problem's own words name the corridor and the end, so they are its "why": OWN_WORDS)
+    "warp-end-unpaired": "A Warp Corridor's end leads nowhere yet.",
+    "warp-door-unpaired": "This Warp Door leads nowhere yet.",
+    "warp-gone": "This Warp Door's corridor end is gone.",
+    "warp-id-twice": "Two corridors (or two doors) use the same number.",
+    "warp-part-missing": "A Warp Corridor or a Warp Door is missing one of its parts.",
+    "warp-wire-wrong": "A Warp Corridor's end isn't wired to its door.",
+    "teleport-lands-in-box": "Link would land inside a warp box and be sent straight back.",
+    "warp-other-map": "This Warp Door is in another map from its corridor.",
+    "warp-ages": "This Warp Door and its corridor are not for the same ages.",
+    "warp-once": "This warp box works only once, so Link could be trapped.",
+    "warp-not-safe": "A Warp Corridor's spot is outside its Safe Box.",
 }
 # bad-change says what failed in its text: the words before the first colon pick a nicer line
 PREFIX = {"text": "This sign's words don't fit.", "rail": "This path doesn't look right.", "orbit": "This spike's circle doesn't look right.", "condition": "This link can't be built.",
@@ -229,7 +244,9 @@ BY_LEVEL = {"blocks": "Something needs fixing before you can play.", "likely": "
             "untested": "Not tried in the game yet. It might not work."}
 
 
-OWN_WORDS = ("song-spot", "enemy-setting", "option-setting", "enemy-needs-path", "trigger-clash", "enemy-order", "enemy-trigger", "hit-box-many", "load-cutscene", "unit-count", "unit-alone")   # (codes whose own message is already the plain reason: it stays as the "why")
+OWN_WORDS = ("song-spot", "enemy-setting", "option-setting", "enemy-needs-path", "trigger-clash", "enemy-order", "enemy-trigger", "hit-box-many", "load-cutscene", "unit-count", "unit-alone",
+             "warp-end-unpaired", "warp-door-unpaired", "warp-gone", "warp-id-twice", "warp-part-missing", "warp-wire-wrong", "teleport-lands-in-box", "warp-other-map",
+             "warp-ages", "warp-once", "warp-not-safe")   # (codes whose own message is already the plain reason: it stays as the "why")
 
 
 def message_for(problem):
@@ -402,6 +419,8 @@ TODO = {
     "cut-collision": "Check in the game: Link may be able to step into the object beside the cut. A doorway object in the cut keeps him in.",
     "cut-not-possible": "Use another object there, or move the Cut Box off it.",
     "cut-box": "Remove the Cut Box and place it again.",
+    "cut-room": "Put a Room Change box or a door in the opening.",
+    "cut-airwall": "Show it, then remove the invisible wall if the way through should be open.",
     "cut-off": "Nothing to do. The boxes stay in your level but cut nothing.",
     "cut-inside": "Check in the game: is the tunnel clear inside, and can Link walk through? Objects you placed yourself are left whole.",
     "cut-inside-none": "Use a Cut Box inside it.",
@@ -456,6 +475,7 @@ TODO = {
     "rooms-test": "",
     "safe-box": "Delete it and place a new one.",
     "safe-box-no-fill": "Move the Safe Box to a place with floor, or leave it out.",
+    "safe-box-past-cubes": "Move the Safe Box closer to the map, or make it smaller.",
     "safe-box-too-big": "Make the Safe Box smaller, or use more than one.",
     "scrub-wired": "Play and check it works as you want.",
     "solid-actor": "",
@@ -472,6 +492,17 @@ TODO = {
     "song-spot": "Pick another song on its card, or remove the Song Spot.",
     "enemies-untested": "",
     "song-spot-many": "Take out some Song Spots if the map is slow to load.",
+    "warp-end-unpaired": "Pick a Warp Door for it under Properties, Warp, or leave it.",
+    "warp-door-unpaired": "Pick a corridor end under Properties, Warp.",
+    "warp-gone": "Pick another corridor end under Properties, Warp.",
+    "warp-id-twice": "Delete one of them and place it again.",
+    "warp-part-missing": "Undo the delete, or delete the rest and place a new one.",
+    "warp-wire-wrong": "",
+    "teleport-lands-in-box": "Move the spot out of the box.",
+    "warp-other-map": "Place the Warp Door in the corridor's map.",
+    "warp-ages": "Give them the same ages.",
+    "warp-once": "",
+    "warp-not-safe": "Move the spot back inside the corridor.",
 }
 TODO_BY_LEVEL = {"blocks": "Fix it or Undo it before you play.", "likely": "You can still play, but check it.",
                  "untested": ""}

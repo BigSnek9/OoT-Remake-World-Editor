@@ -188,6 +188,26 @@ function orderAmount(then, amount) {
 // puts Link on it, facing its way (oot/trigger.py TELEPORT, oot/cutscene.py place_warp). The 3D view draws it as a standing figure with an arrow (scene.js spotGeo)
 export const SPOT = "link";
 // A LOAD ZONE's destination as the level file keeps it (oot/loadzone.py MARK): {child, adult, start}, the two maps' names and the arrival point's; {} = not picked yet
+// (a Cut Box's shape, oot/cut.py world_boxes: kind doorway | arch | round | brush | outline. "outline": a door's own outline (the kit's cut_door_* tiles),
+// its points [x, y] as fractions of the box's half sizes (3 to CUT_POINTS), the door it fits, and `through`: it grows through every layer of the
+// wall (oot/cut.py through). A brush stroke's dabs [x, y, radius] in metres on the box's face, at most CUT_DABS. Anything else is the plain box)
+export const CUT_SHAPES = ["doorway", "arch", "round", "brush", "outline"], CUT_DABS = 96, CUT_POINTS = 64;
+export const cutShapeOf = (v) => {
+  if (!v || typeof v !== "object" || !CUT_SHAPES.includes(v.kind)) return null;
+  if (v.kind === "outline") {
+    const pts = (Array.isArray(v.points) ? v.points : []).filter((q) => Array.isArray(q) && q.length >= 2 && q.slice(0, 2).every((x) => typeof x === "number" && Number.isFinite(x)))
+      .slice(0, CUT_POINTS).map((q) => [+Math.max(-1, Math.min(1, q[0])).toFixed(4), +Math.max(-1, Math.min(1, q[1])).toFixed(4)]);
+    if (pts.length < 3) return null;
+    return { kind: "outline", points: pts, ...(typeof v.door === "string" && v.door ? { door: v.door } : {}), ...(v.through === true ? { through: true } : {}) };
+  }
+  if (v.kind !== "brush") return { kind: v.kind };
+  const dabs = (Array.isArray(v.dabs) ? v.dabs : []).filter((d) => Array.isArray(d) && d.length >= 3 && d.slice(0, 3).every((x) => typeof x === "number" && Number.isFinite(x)) && d[2] > 0.01)
+    .slice(0, CUT_DABS).map((d) => [+d[0].toFixed(3), +d[1].toFixed(3), +d[2].toFixed(3)]);
+  return { kind: "brush", dabs };
+};
+// (a Cut Box's Cutting list, oot/cut.py reach: the pieces it leaves whole, as the editor names them ("@c7" an add, "0x…" the game's), at most CUT_SKIP)
+export const CUT_SKIP = 500;
+const cutSkipOf = (v) => [...new Set((Array.isArray(v) ? v : []).filter((x) => typeof x === "string" && /^(@[\w-]+|0x[0-9a-f]{1,16})$/i.test(x)))].slice(0, CUT_SKIP);
 const zoneOf = (z) => { const o = {}; for (const k of ["child", "adult", "start"]) if (z && typeof z[k] === "string" && z[k]) o[k] = z[k]; return o; };
 // a Light Zone's look (oot/lightzone.py): {look: "kind/name", full: share of the radius at full strength, tweak: {field: number}}. The server checks the rest
 export const lookZoneOf = (z) => {
@@ -199,6 +219,18 @@ export const lookZoneOf = (z) => {
     for (const [k, v] of Object.entries(z.tweak)) if (/^\w+$/.test(k) && Number.isFinite(+v)) t[k] = +v;
     if (Object.keys(t).length) o.tweak = t;
   }
+  return o;
+};
+// THE WARP MARK (edit/warp.js; a design decision, 2026-12-01): `editor.warp` on an add, the editor's only (the build never reads `editor`). A Warp Corridor's
+// members {id, side: "corridor", part?: "box" | "spot" | "safe" | "wall" | "look", end?: 1 | 2} (its anchor, the Safe Box, has no part); a Warp Door's
+// {side: "door", part: "box" | "spot", id?, end?} (id and end only while it leads to that corridor end). null: not a warp member
+export const WARP_PARTS = ["box", "spot", "safe", "wall", "look"];
+export const warpOf = (w) => {
+  if (!w || typeof w !== "object" || (w.side !== "corridor" && w.side !== "door")) return null;
+  const o = { side: w.side };
+  if (typeof w.id === "string" && /^W\d{1,6}$/.test(w.id)) o.id = w.id;
+  if (WARP_PARTS.includes(w.part) && (w.side === "corridor" || w.part === "box" || w.part === "spot")) o.part = w.part;
+  if (w.end === 1 || w.end === 2) o.end = w.end;
   return o;
 };
 export const OFF_THENS = new Set(["firewall_off", "gate_close", "door_lock", "enemy_disappear", "seal_off", "torch_out", "box_off", "rupeegate_off", "platform_stop", "chest_disappear"]);
@@ -578,6 +610,9 @@ export class ChangeStore {
       if (typeof spec.solid === "boolean") c.solid = spec.solid;
       if (spec.floorBox === true) c.floorBox = true;
       if (spec.cutBox === true) c.cutBox = true;      // (a Cut Box: the build never places it, it cuts what reaches into it. oot/cut.py)
+      if (spec.cutBox === true && cutShapeOf(spec.cutShape)) c.cutShape = cutShapeOf(spec.cutShape);      // (a Wall Eraser's shape: the plain box without one)
+      if (spec.cutBox === true && cutSkipOf(spec.cutSkip).length) c.cutSkip = cutSkipOf(spec.cutSkip);      // (its Cutting list's unticked pieces)
+      if (spec.cutBox === true && spec.cutGround === false) c.cutGround = false;      // (and the ground kept)
       if (spec.walkBox === true) c.walkBox = true;      // (a Walk Map Box: the build never places it, it makes the walk map inside it. oot/navbake.py)
       if (spec.oob === "safe" || spec.oob === "kill") c.oob = spec.oob;      // (a Safe Box, never placed; a Kill Box, the game's void-out box. oot/bounds.py)
       if (spec.loadZone && typeof spec.loadZone === "object") c.loadZone = zoneOf(spec.loadZone);      // (a Load Zone: where it leads, oot/loadzone.py)
@@ -588,6 +623,8 @@ export class ChangeStore {
       if (Array.isArray(spec.pivot)) c.editor = { ...(c.editor || {}), pivot: vec3(spec.pivot, "pivot") };
       // (room: a Full Room's kit id, oot/fullrooms.py: its name in the ledger, edit/index.js addLabel)
       if (typeof spec.room === "string" && spec.room) c.editor = { ...(c.editor || {}), room: spec.room };
+      // (warp: a member of a Warp Corridor or a Warp Door, edit/warp.js; its number comes after, in the placing's own step)
+      if (warpOf(spec.warp)) c.editor = { ...(c.editor || {}), warp: warpOf(spec.warp) };
       if (c.from && this.isDeleted(set, c.from)) throw new Error(`${c.from} is deleted`);
       // (Link's age: both by default where the area has a Child and an Adult map, a design decision, 2026-11-15; a copy of a game piece stays in its map)
       if (spec.ages !== undefined) c.ages = spec.ages;
@@ -661,6 +698,9 @@ export class ChangeStore {
       if (spec.replace_dynamic) a.replace_dynamic = true; else delete a.replace_dynamic;
       if (spec.floorBox === true) a.floorBox = true; else delete a.floorBox;
       if (spec.cutBox === true) a.cutBox = true; else delete a.cutBox;
+      if (spec.cutBox === true && cutShapeOf(spec.cutShape)) a.cutShape = cutShapeOf(spec.cutShape); else delete a.cutShape;
+      if (spec.cutBox === true && cutSkipOf(spec.cutSkip).length) a.cutSkip = cutSkipOf(spec.cutSkip); else delete a.cutSkip;
+      if (spec.cutBox === true && spec.cutGround === false) a.cutGround = false; else delete a.cutGround;
       if (spec.walkBox === true) a.walkBox = true; else delete a.walkBox;
       if (spec.oob === "safe" || spec.oob === "kill") a.oob = spec.oob; else delete a.oob;
       if (spec.loadZone && typeof spec.loadZone === "object") a.loadZone = zoneOf(spec.loadZone); else delete a.loadZone;
@@ -689,6 +729,54 @@ export class ChangeStore {
       const a = this._addOf(h);
       if (!a || !this._in(a, set) || !a.loadZone) throw new Error(`no Load Zone ${h}`);
       a.loadZone = zoneOf(zone);
+      return true;
+    });
+  }
+
+  // a warp member's mark (edit/warp.js): mark as warpOf, or null to take it off. One undo step; the same mark again is no change
+  setWarp(hash, mark, opts = {}) {
+    const set = this._set(opts), h = normHash(hash);
+    return this._mutate(opts.label || "Warp", () => {
+      const a = this._addOf(h);
+      if (!a || !this._in(a, set)) throw new Error(`no add change for ${h}`);
+      const next = warpOf(mark), was = (a.editor && a.editor.warp) || null;
+      if (JSON.stringify(next) === JSON.stringify(was)) return false;
+      if (next) a.editor = { ...(a.editor || {}), warp: next };
+      else if (a.editor) { delete a.editor.warp; if (!Object.keys(a.editor).length) delete a.editor; }
+      return true;
+    });
+  }
+  // the warp mark of an add, or null
+  warpOfAdd(hash) { const a = this._addOf(normHash(hash)); return a && a.editor ? warpOf(a.editor.warp) : null; }
+
+  // a Wall Eraser's shape (edit/eraser.js; oot/cut.py world_boxes): {kind, dabs}, or null for the plain box. One undo step
+  setCutShape(hash, shape, opts = {}) {
+    const set = this._set(opts), h = normHash(hash);
+    return this._mutate("Eraser shape", () => {
+      const a = this._addOf(h);
+      if (!a || !this._in(a, set) || a.cutBox !== true) throw new Error(`no Wall Eraser cut ${h}`);
+      const next = cutShapeOf(shape);
+      if (JSON.stringify(next) === JSON.stringify(a.cutShape || null)) return false;
+      if (next) a.cutShape = next; else delete a.cutShape;
+      return true;
+    });
+  }
+
+  // a Cut Box's Cutting list (edit/cutview.js; oot/cut.py reach): one piece ticked (cut) or not (left whole), or the ground (ref "ground"). One undo step
+  setCutKeep(hash, ref, cut, opts = {}) {
+    const set = this._set(opts), h = normHash(hash);
+    return this._mutate(cut ? "Cut it" : "Leave it whole", () => {
+      const a = this._addOf(h);
+      if (!a || !this._in(a, set) || a.cutBox !== true) throw new Error(`no Cut Box ${h}`);
+      if (ref === "ground") {
+        if ((a.cutGround !== false) === !!cut) return false;
+        if (cut) delete a.cutGround; else a.cutGround = false;
+        return true;
+      }
+      const now = cutSkipOf(a.cutSkip), has = now.includes(ref);
+      if (has === !cut) return false;
+      const next = cut ? now.filter((x) => x !== ref) : cutSkipOf([...now, ref]);
+      if (next.length) a.cutSkip = next; else delete a.cutSkip;
       return true;
     });
   }
@@ -1561,6 +1649,13 @@ export class ChangeStore {
         // (a COPY of what goes stays: a reported bug, 2026-11-25, deleting one of a duplicated or copy-pasted pair also erased the other. It
         // was made `from` it; it is now made from what that one was made from, with that one's own settings under its own: it builds as it did)
         for (const x of this.d.changes) if (x.op === "add" && !gone.has("@" + x.id) && gone.has(x.from)) standAlone(x, gone, this.d.changes, (h) => this._addOf(h));
+        // (a Warp Corridor that goes: the Warp Doors that led to it lead nowhere, in this same step; their wires into its spots go with them below. edit/warp.js)
+        const ends = new Set();
+        for (const x of this.d.changes) { const w = x.op === "add" && gone.has("@" + x.id) && x.editor ? warpOf(x.editor.warp) : null; if (w && w.side === "corridor" && !w.part && w.id) ends.add(w.id); }
+        if (ends.size) for (const x of this.d.changes) {
+          const w = x.op === "add" && !gone.has("@" + x.id) && x.editor ? warpOf(x.editor.warp) : null;
+          if (w && w.side === "door" && ends.has(w.id)) { delete w.id; delete w.end; x.editor.warp = w; }
+        }
         this.d.changes = this.d.changes.filter((x) => !(
           (x.op === "add" && gone.has("@" + x.id)) || gone.has(x.hash) || gone.has(x.to) || gone.has(x.from) ||
           (x.op === "condition" && (gone.has(x.chest) || gone.has(x.gate) || (x.on || []).some((o) => gone.has(o)))) ||
@@ -1931,6 +2026,9 @@ export class ChangeStore {
         ...(a.spot === SPOT ? { spot: SPOT } : {}),   // (a Link Spot: where Teleport Link puts Link)
         ...(a.floorBox === true ? { floorBox: true } : {}),   // (a placed Trigger Box or wall: the build's floor marker; logicbox.js tells a Trigger Box by it)
         ...(a.cutBox === true ? { cutBox: true } : {}),   // (a placed Cut Box)
+        ...(a.cutBox === true && cutShapeOf(a.cutShape) ? { cutShape: cutShapeOf(a.cutShape) } : {}),   // (its Wall Eraser shape)
+        ...(a.cutBox === true && Array.isArray(a.cutSkip) && a.cutSkip.length ? { cutSkip: a.cutSkip.slice() } : {}),   // (its Cutting list's unticked pieces)
+        ...(a.cutBox === true && a.cutGround === false ? { cutGround: false } : {}),
         ...(a.walkBox === true ? { walkBox: true } : {}),   // (a placed Walk Map Box)
         ...(a.roomChange === true ? { roomChange: true } : {}),   // (a placed Room Change box: DOOR SIDES)
         ...(a.oob === "safe" || a.oob === "kill" ? { oob: a.oob } : {}),   // (a placed Safe Box or Kill Box)
@@ -1938,6 +2036,7 @@ export class ChangeStore {
         ...(a.lightZone && typeof a.lightZone === "object" ? { lightZone: lookZoneOf(a.lightZone) } : {}),   // (a placed Light Zone: its look)
         ...(typeof a.solid === "boolean" ? { solid: a.solid } : {}),   // (Solid or not as set: the build bakes it or makes a solid copy; the Load meter counts by it)
         ...(a.editor && typeof a.editor.room === "string" ? { room: a.editor.room } : {}),   // (a Full Room's kit id, on its parts: the Load meter's rooms)
+        ...(a.editor && warpOf(a.editor.warp) ? { warp: warpOf(a.editor.warp) } : {}),   // (a warp member: edit/warp.js)
         ...(roomNoOk(a.roomNo) ? { roomNo: a.roomNo } : {}),   // (your room's number, newRoom: none is Outside)
       };
     } else {
@@ -2130,6 +2229,7 @@ export class ChangeStore {
   ungroup(hash) {
     const a = this._addOf(normHash(hash)), parts = this.partsOf(a);
     if (!a || !parts.length) return 0;
+    if (a.editor && warpOf(a.editor.warp)) return 0;      // (a Warp Corridor or a Warp Door stays whole: its ends find each other by it. edit/warp.js)
     return this._mutate("Break apart", () => {
       // (a Full Room's model: a plain piece after, turned about its own origin; its kept middle goes, editor.pivot)
       for (const c of [a, ...parts]) { delete c.editor.group; delete c.editor.pivot; delete c.editor.room; if (!Object.keys(c.editor).length) delete c.editor; }

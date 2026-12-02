@@ -39,7 +39,10 @@ CHANGING IT IN PLACE (no byte moves, so every offset, tree and table stays as it
   - REMOVE a primitive: make its four vertex numbers the same one (a triangle of no size: nothing to hit).
 Checked against the files only: every one of the game's collision meshes reads with these rules and lies in its own top box, and moving
 every point of every file to where it already is gives each file back byte for byte (tests/test_phsh.py). NOT seen in the game: that the
-game accepts a changed file."""
+game accepts a changed file.
+
+WRITING A WHOLE FILE (new faces, any count): oot/phshwrite.py, with the rest of the layout (array order and padding, key bits, the tag
+table, the 8-bit steps' rule, the top tree) and how each was proved against all 5,877 files."""
 import struct
 
 import numpy as np

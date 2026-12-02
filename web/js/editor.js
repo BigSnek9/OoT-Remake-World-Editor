@@ -2,7 +2,7 @@
 import { S, ENV, on, emit, objects, kindOfSet, setChangesGetter, flagValue, groupsOf } from "./state.js";
 import { api } from "./api.js";
 import { scene as threeScene, camera, renderer, canvas } from "./core.js";
-import { preview, groundAt, pickAt, pickCycle, boxUnder, actorMatrix, isLadder, isBreakable, requestDraw, instancesOf } from "./scene.js";
+import { preview, groundAt, hitsAlong, pickAt, pickCycle, boxUnder, actorMatrix, isLadder, isBreakable, requestDraw, instancesOf } from "./scene.js";
 import { heightAt, groundScene, showGround, groundCell } from "./terrain.js";
 import "./voxels.js";      // (the game's voxel cubes: a row of the Hidden Boxes & Wires list, drawn over the ground)
 import { highlight } from "./highlight.js";
@@ -62,6 +62,8 @@ export const editor = Object.assign(editorRef, {
     upsert,
     remove,
     groundAt,
+    // every real-shape face along a line from a world point, nearest first (scene.js hitsAlong: the Wall Eraser measures a wall's thickness)
+    hitsAlong,
     // the drawn piece under a screen point, nearest first: {hash, distance} or null (scene.js pickAt: pins, glyphs and Camera cones too, not only real shapes)
     pickAt,
     // the piece a click cycle at a screen point is on (a click again on the same spot: the next one behind), or null (scene.js clickPick)

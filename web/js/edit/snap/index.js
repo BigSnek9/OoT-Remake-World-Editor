@@ -539,10 +539,12 @@ export function installSnap(editor, changes, tools, opts = {}) {
     if (piece.walkBox === true) spec.walkBox = true;   // (a Walk Map Box: the build makes the walk map inside it and never places it, oot/navbake.py)
     if (piece.roomChange === true) spec.roomChange = true;   // (a Room Change box: its two halves set Link's room, never placed itself. oot/roomdoors.py)
     if (piece.cutBox === true) spec.cutBox = true;   // (a Cut Box: the build cuts what reaches into it and never places it, oot/cut.py)
+    if (piece.cutBox === true && piece.cutShape) spec.cutShape = JSON.parse(JSON.stringify(piece.cutShape));   // (a door's Cut Box: its door's outline, through every layer)
     if (piece.oob === "safe" || piece.oob === "kill") spec.oob = piece.oob;   // (a Safe Box, a Kill Box: oot/bounds.py)
     if (piece.loadZone === true) spec.loadZone = {};   // (a Load Zone: where it leads is picked after, edit/loadzone.js)
     if (piece.lightZone === true) spec.lightZone = { look: "place/Default", full: 0.6 };   // (a Light Zone: the game's plain dungeon look until another is picked, edit/lightzone.js)
     if (piece.spot === "link") spec.spot = "link";   // (a Link Spot: where Teleport Link puts Link, changes.js SPOT)
+    if (piece.warp === "corridor" || piece.warp === "door") spec.warp = { side: piece.warp, ...(piece.warp === "door" ? { part: "box" } : {}) };   // (a Warp Corridor's anchor, a Warp Door's box: edit/warp.js)
     // A kit piece is a clean copy: its own complete Dynamic block replaces the template's, so nothing the copied
     // placement carried comes along (a big chest copied from Kokiri Forest brought the Kokiri Sword's GetEventName).
     // (Until the server's rule in tasks\STATUS_A.md: every kit piece; the kit's blocks are meant to be complete.)
@@ -572,6 +574,8 @@ export function installSnap(editor, changes, tools, opts = {}) {
       if (piece.anchor && changes.anchorOf) Object.assign(spec, changes.anchorOf(piece, spec.r, spec.p));   // (a captured piece: the anchor as it was; a Full Room: where its middle is)
       made = changes.add(spec, { alone: true });
       if (made && parts.length && !changes.addParts(parts, made, {}, piece.anchor && piece.anchor.hash ? { [piece.anchor.hash]: made } : {}, piece.anchor && piece.anchor.links)) { partFail = true; throw new Error("a part could not be added"); }
+      // (a Warp Corridor or a Warp Door: its number, and its warp boxes set to fire every time, in this same step. edit/warp.js)
+      if (made && (piece.warp === "corridor" || piece.warp === "door") && changes.warps && !changes.warps.fill(made, piece)) { partFail = true; throw new Error("its warp could not be set up"); }
     }); } catch (e) { toast(`The ${piece.name || piece.type} was not placed: ${e.message}`, "error"); }
     if (partFail && made) { changes.undoLast(); return null; }   // (half a merged piece: the whole piece goes again, one step)
     if (!made) { if (links.length) changes.undoLast(); return null; }   // (half placed: its companions go again, one step)

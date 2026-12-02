@@ -2120,3 +2120,16 @@ button.st-time:hover, button.st-time:focus-visible { color: var(--z-text); backg
   .lgp-bar .lgp-new { margin-left: 4px; }
   .lgp-bar .lg-count { display: none; }
 }
+
+/* THE WARP SECTION (edit/warp.js): "Leads to" as a list that clips a long name (its whole name on hover) beside a Show button; never wider than the panel */
+.oe-props .wp-row { min-width: 0; }
+.oe-props .wp-pick { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.oe-props .wp-select { flex: 1 1 auto; min-width: 0; width: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oe-props .wp-show { flex: none; }
+.oe-props .wp-none { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }/* a Cut Box's Cutting list (edit/cutview.js): every piece it reaches, a tick each; a long list scrolls, a long name ends in … (its title the whole) */
+.oe-cut-note { color: var(--z-text-3); font-size: var(--z-fs-s); line-height: 1.45; margin: 2px 0 6px; }
+.oe-cut-list { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
+.oe-cut-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 4px; cursor: pointer; }
+.oe-cut-row:hover { background: rgba(255, 255, 255, .05); }
+.oe-cut-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oe-cut-state { color: var(--z-text-3); font-size: var(--z-fs-s); }
